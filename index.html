@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prah · dwarf-nova tipping points</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+:root {
+  --text-xxs: 0.875rem; --text-xs: 0.9375rem; --text-sm: 1.0625rem; --text-md: 1.25rem;
+  --text-lg: 1.375rem; --text-xl: 1.625rem; --text-xxl: 2rem;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #0B1020; color: #F4F7FC; }
+body { font-family: OpenMono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-md); line-height: 1.5; }
+.gradio-container { padding: 16px clamp(12px, 2vw, 32px) 48px; }
+a { color: #CFEFFF; }
+.prose { line-height: 1.6; } .prose p { margin: 0 0 12px; }
+#prah-star-controls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
+  margin: 16px 0 4px; color: #C2CADC; font-size: var(--text-sm); }
+#prah-star-controls a[aria-current] { color: #F4F7FC; text-decoration: none; font-weight: 600; }
+.prah-tabbar { display: flex; flex-wrap: wrap; border-bottom: 1px solid #3A4B72; margin: 8px 0 16px; }
+.prah-tabbar button { background: none; border: 0; font: inherit; cursor: pointer; min-height: 44px; }
+.prah-tabbar button:focus-visible { outline: 2px solid #CFEFFF; outline-offset: -2px; }
+[role=tabpanel][hidden] { display: none; }
+.block { position: relative; background: #18233D; border: 1px solid #3A4B72; border-radius: 12px;
+  padding: 8px; margin: 14px 0; min-width: 0; }
+.block > [data-testid="block-label"] { position: absolute; top: 0; left: 0; z-index: 2;
+  padding: 3px 10px; font-size: var(--text-sm); color: #C2CADC; background: #18233D;
+  border-right: 1px solid #3A4B72; border-bottom: 1px solid #3A4B72; border-radius: 12px 0 10px 0; }
+.block:has(> [data-testid="block-label"]) > .prah-plot { margin-top: 30px; min-height: 120px; }
+.prah-row { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; }
+.prah-row > .block { flex: 1 1 470px; margin: 0; }
+#now-slider { margin: 12px 0 4px; }
+#now-slider label { display: block; font-size: var(--text-sm); color: #C2CADC; margin-bottom: 6px; }
+#now-slider input[type=range] { width: 100%; appearance: none; -webkit-appearance: none;
+  background: transparent; }
+#now-slider input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; }
+.prah-nav { display: flex; flex-wrap: wrap; margin: 8px 0; }
+.prah-nav button { font: inherit; padding: 6px 14px; border-radius: 8px; cursor: pointer; min-height: 44px; }
+select.prah-preset { font: inherit; color: #F4F7FC; background: #0B1020; border: 1px solid #3A4B72;
+  border-radius: 8px; padding: 6px 10px; min-height: 44px; max-width: 100%; }
+details { margin: 14px 0; } details summary { cursor: pointer; color: #C2CADC; }
+details.prah-json pre { overflow: auto; font-size: var(--text-xs); color: #C2CADC; }
+table { border-collapse: collapse; } td, th { border: 1px solid #3A4B72; padding: 4px 10px; }
+
+.gradio-container { width: 100%; min-width: 0; max-width: 1800px !important; margin: 0 auto; }
+#prah-tabs { min-width: 0; }
+.gradio-container:has(button[aria-controls="prah-overview"][aria-selected="true"])
+  #prah-star-controls { display: none; }
+footer { display: none !important; }
+.prah-header { display: flex; flex-wrap: wrap; gap: 28px; align-items: center;
+  justify-content: space-between; padding: 8px 4px 20px; border-bottom: 1px solid #3A4B72; }
+.prah-brand { display: flex; align-items: center; gap: 14px; }
+.prah-logo { position: relative; width: 44px; height: 44px; flex: none; }
+.prah-logo i { position: absolute; border-radius: 50%; }
+.prah-logo .r1 { inset: 0; border: 1px solid #3A4B72; }
+.prah-logo .r2 { inset: 9px; border: 1.5px solid #4FB8F0; box-shadow: 0 0 12px #4FB8F0; }
+.prah-logo .core { inset: 17px; background: #FFB547;
+  box-shadow: 0 0 16px 5px rgba(255,181,71,.55); }
+.prah-name { font-size: clamp(1.75rem, 3vw, 2.5rem); letter-spacing: .02em;
+  color: #F4F7FC; line-height: 1; }
+.prah-tag { color: #C2CADC; font-size: var(--text-sm); margin-top: 4px; }
+.prah-stats { display: flex; flex-wrap: wrap; gap: 28px; margin: 0; }
+.prah-stats dt { font-size: var(--text-sm); color: #C2CADC; }
+.prah-stats dd { margin: 4px 0 0; font-size: var(--text-xl); color: #F4F7FC; }
+.prah-stats dd small { font-size: var(--text-sm); color: #FF6FB5; margin-left: 6px; }
+.prah-hero h2 { font-size: clamp(1.75rem, 3.2vw, 2.75rem); line-height: 1.15;
+  margin: 18px 0 8px; font-weight: 500; color: #F4F7FC; text-wrap: balance; }
+.prah-hero h2 em { color: #CFEFFF; font-style: italic; }
+.prah-hero p { color: #F4F7FC; font-size: var(--text-md); line-height: 1.6; max-width: 1200px; margin: 0; }
+.prah-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 14px; margin: 18px 0 6px; }
+.prah-card { background: #18233D; border: 1.5px solid #3A4B72; border-radius: 14px; padding: 16px 18px; }
+.prah-card .k { font-size: var(--text-sm); color: #C2CADC; }
+.prah-card .v { font-size: var(--text-xxl); margin-top: 6px; color: #F4F7FC; }
+.prah-card .v.warm { color: #FFB547; }
+.prah-card .v.cool { color: #CFEFFF; }
+.prah-card .n { font-size: var(--text-md); color: #C2CADC; margin-top: 6px; line-height: 1.5; }
+.prah-verdict { background: #18233D; border: 1.5px solid #3A4B72; border-radius: 14px;
+  padding: 14px 18px; color: #F4F7FC; font-size: var(--text-md); line-height: 1.6; }
+.prah-verdict b { color: #FFB547; font-weight: 600; }
+.prah-refs { color: #C2CADC; font-size: var(--text-md); line-height: 1.65; overflow-wrap: anywhere; }
+.prah-refs a { color: #CFEFFF; }
+.prose code, code { background: #3A4B72 !important; color: #CFEFFF !important;
+  border: 0 !important; padding: 1px 6px; border-radius: 6px; }
+#now-slider input[type=range]::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; }
+#now-slider input[type=range]::-moz-range-track { height: 14px; border-radius: 7px; }
+#now-slider input[type=range]::-moz-range-progress { background: transparent; }
+#now-slider input[type=range]::-webkit-slider-thumb { width: 6px; height: 26px; margin-top: -6px;
+  border-radius: 3px; background: #CFEFFF; box-shadow: 0 0 0 2px #0B1020, 0 0 14px 3px #4FB8F0; }
+#now-slider input[type=range]::-moz-range-thumb { width: 6px; height: 26px; border-radius: 3px;
+  background: #CFEFFF; box-shadow: 0 0 0 2px #0B1020, 0 0 14px 3px #4FB8F0; }
+.prah-nav { gap: 8px !important; align-items: center; }
+.prah-nav button { background: #18233D !important; border: 1px solid #3A4B72 !important;
+  color: #CFEFFF !important; font-size: var(--text-sm) !important; }
+.prah-nav button:hover { border-color: #4FB8F0 !important; box-shadow: 0 0 10px rgba(79,184,240,.35); }
+.prah-nav .jump button, .prah-nav button.jump { color: #FFB547 !important; }
+.prah-phase { display: inline-flex; flex-wrap: wrap; gap: 6px 10px; align-items: center;
+  padding: 6px 14px; border: 1px solid #3A4B72; border-radius: 14px; background: #18233D;
+  font-size: var(--text-sm); color: #C2CADC; max-width: 100%; overflow-wrap: anywhere; }
+.prah-phase .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.prah-phase.cool b { color: #CFEFFF; }
+.prah-phase.cool .dot { background: #A78BFA; box-shadow: 0 0 8px #A78BFA; }
+.prah-phase.warm b { color: #FFB547; }
+.prah-phase.warm .dot { background: #FFB547; box-shadow: 0 0 10px 2px #FFB547; }
+.prah-legend { display: flex; flex-wrap: wrap; gap: 6px 18px;
+  font-size: var(--text-sm); color: #C2CADC; margin: 2px 0 6px; }
+.prah-legend i { display: inline-block; width: 28px; height: 12px; border-radius: 4px; margin-right: 6px;
+  vertical-align: middle; border: 1px solid #3A4B72; }
+/* all eight tabs stay on one line down to 1280 px (720p projectors) */
+#prah-tabs .tab-container button, #prah-tabs button[role="tab"] {
+  font-size: var(--text-sm) !important; padding: 0 12px !important;
+}
+button[role="tab"] { color: #C2CADC !important; }
+button[role="tab"][aria-selected="true"] { color: #CFEFFF !important;
+  box-shadow: inset 0 -3px 0 #CFEFFF; }
+/* Sliders sharing a row wrap instead of squeezing their min/max labels into each other. */
+.form > .block:has(input[type=range]) { min-width: min(240px, 100%) !important; }
+/* A plot's block label floats over its top-left corner; start the figure below it. */
+.block:has(> [data-testid="block-label"]):has(> .js-plotly-plot) { padding-top: 34px !important; }
+@media (max-width: 600px) {
+  .prah-nav .prah-phase-readout { flex-basis: 100%; }
+}
+
+.prah-home { min-width: 0; }
+.prah-binary { margin: 0; overflow: hidden; background: #18233D;
+  border: 1px solid #3A4B72; border-radius: 14px; }
+.prah-binary video { display: block; width: 100%; height: auto; background: #0B1020; }
+.prah-binary figcaption { display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 4px 16px; padding: 4px 16px; min-height: 52px;
+  border-top: 1px solid #3A4B72; color: #C2CADC; font-size: var(--text-sm); line-height: 1.5; }
+.prah-motion { appearance: none; background: transparent; color: #CFEFFF;
+  padding: 0 8px; min-height: 44px; font: inherit; cursor: pointer; border-radius: 6px; }
+.prah-motion:hover { text-decoration: underline; text-underline-offset: .24em; }
+.prah-motion:focus-visible { outline: 2px solid #CFEFFF; outline-offset: -2px; }
+.prah-overview-copy { display: grid; gap: 24px; margin-block: clamp(24px, 3.5vw, 48px); }
+.prah-home .prah-hero h2 { font-size: clamp(2rem, 3.6vw, 3rem);
+  margin: 0 0 12px; text-wrap: balance; }
+.prah-home .prah-hero p { max-width: 62ch;
+  font-size: var(--text-md); line-height: 1.6; text-wrap: pretty; }
+.prah-facts { margin: 0; border-top: 1px solid #3A4B72; }
+.prah-facts div { display: flex; justify-content: space-between; align-items: baseline;
+  gap: 12px; padding: 10px 0; border-bottom: 1px solid #3A4B72; }
+.prah-facts dt { font-size: var(--text-sm); color: #C2CADC; }
+.prah-facts dd { margin: 0; color: #F4F7FC; font-size: var(--text-md); text-align: right;
+  font-variant-numeric: tabular-nums; }
+.prah-facts dd span { white-space: nowrap; }
+@media (min-width: 800px) {
+  .prah-overview-copy { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: clamp(32px, 6vw, 96px); align-items: start; }
+}
+</style>
+<script src="plotly.min.js"></script></head>
+<body><main class="gradio-container">
+
+<div class="prah-header">
+  <div class="prah-brand">
+    <div class="prah-logo" aria-hidden="true"><i class="r1"></i><i class="r2"></i><i class="core"></i></div>
+    <div><div class="prah-name">Prah</div>
+      <div class="prah-tag">Do accretion disks slow down before they erupt? · V1504 Cyg</div></div>
+  </div>
+  <dl class="prah-stats"><div><dt>outbursts</dt><dd>135<small>12 SO</small></dd></div><div><dt>span</dt><dd>1421 d</dd></div><div><dt>ΔAUC (EWS − age)</dt><dd>-0.02</dd></div><div><dt>flicker break</dt><dd>0.58 mHz</dd></div></dl>
+</div>
+<div id="prah-star-controls"><span>Star: <a href="index.html" aria-current=page>V1504 Cyg</a></span>
+<span>config <code>243f693b</code> · bundle 2026-12-06T03:49:01Z
+· static copy of the app</span></div>
+<div id="prah-tabs"><div class="prah-tabbar" role="tablist"><button role="tab" id="tab-overview" data-slug="overview" aria-controls="prah-overview" aria-selected="false" tabindex="-1">Overview</button><button role="tab" id="tab-crash-test" data-slug="crash-test" aria-controls="prah-crash-test" aria-selected="false" tabindex="-1">Crash test</button><button role="tab" id="tab-explorer" data-slug="explorer" aria-controls="prah-explorer" aria-selected="false" tabindex="-1">Explorer</button><button role="tab" id="tab-spectrum" data-slug="spectrum" aria-controls="prah-spectrum" aria-selected="false" tabindex="-1">Spectrum</button><button role="tab" id="tab-stack" data-slug="stack" aria-controls="prah-stack" aria-selected="false" tabindex="-1">The stack</button><button role="tab" id="tab-potential-well" data-slug="potential-well" aria-controls="prah-potential-well" aria-selected="false" tabindex="-1">Potential well</button><button role="tab" id="tab-toy-model-lab" data-slug="toy-model-lab" aria-controls="prah-toy-model-lab" aria-selected="false" tabindex="-1">Toy-model lab</button><button role="tab" id="tab-two-universes" data-slug="two-universes" aria-controls="prah-two-universes" aria-selected="false" tabindex="-1">Two universes</button></div><section role="tabpanel" id="prah-overview" aria-labelledby="tab-overview" hidden>
+<div class="prah-home">
+ <figure class="prah-binary">
+  <video src="assets/roche-binary.mp4" poster="assets/roche-binary.webp" width="1440" height="560"
+   muted loop playsinline preload="none" role="img"
+   aria-label="A red companion fills its Roche lobe and feeds a bright blue accretion disk around
+    a white dwarf. Dashed outlines show both Roche lobes."></video>
+  <figcaption>
+   <span>Schematic · not to scale</span>
+   <button class="prah-motion" type="button" hidden>Play animation</button>
+  </figcaption>
+ </figure>
+
+ <section class="prah-overview-copy" aria-labelledby="prah-overview-title">
+  <div class="prah-hero">
+   <h2 id="prah-overview-title">Before the outburst</h2>
+   <p>We use Kepler light curves to test whether accretion disks recover more slowly from small
+   disturbances before they erupt (Prop. §1.1, §2.4).</p>
+  </div>
+  <dl class="prah-facts">
+   <div><dt>Stars</dt><dd><span>V1504 Cyg</span> · <span>V344 Lyr</span></dd></div>
+   <div><dt>Outbursts</dt><dd>≈ 130</dd></div>
+   <div><dt>Kepler cadence</dt><dd>58.85 s</dd></div>
+  </dl>
+ </section>
+</div></section><section role="tabpanel" id="prah-crash-test" aria-labelledby="tab-crash-test" hidden>
+<div class="prah-hero">
+<h2>A crash test for <em>early-warning signals</em></h2>
+<p>Climate early warnings, such as the forecast of an Atlantic overturning collapse [16], cannot be
+checked yet: there is one Earth and the outcome is still ahead. A dwarf-nova disk tips through the
+same kind of fold (Prop. §3.2, §4.3), again and again, with every onset on record. So we can ask
+what an honest early-warning analysis finds here, and how often the usual shortcuts raise a false
+alarm.</p>
+</div><div class="prah-cards"><div class="prah-card"><div class="k">V1504 Cyg: slowing down before outbursts?</div><div class="v cool">No</div><div class="n">no indicator beats matched pseudo-onsets · n = 57 · smallest Holm p 0.48</div></div><div class="prah-card"><div class="k">could it have been seen?</div><div class="v ">Yes, if fast</div><div class="n">injected slowing down detected (relaxation time, strength in flickering units): τ 0.07 d from 1×; τ 0.15 d from 4× · not testable: τ 0.4 d (The stack tab)</div></div><div class="prah-card"><div class="k">false alarms, trend reading</div><div class="v warm">28 %</div><div class="n">of matched pseudo-onsets pass the eyeball trend test, against 24 % of real onsets</div></div><div class="prah-card"><div class="k">forecast skill added by the indicators</div><div class="v cool">ΔAUC -0.02</div><div class="n">AUC 0.58 with vs 0.60 without · 95 % CI [-0.09, +0.05] · outburst within 24 h, walk-forward, first prediction after 10 segments</div></div><div class="prah-card"><div class="k">NGRIP ice core, D–O warmings</div><div class="v cool">No</div><div class="n">no indicator beats matched pseudo-onsets · n = 7–11 · smallest Holm p 0.52</div></div></div><div class="prah-verdict"><b>The verdict.</b> Before this star's outbursts the indicators change no more than they do at matched moments when nothing happens. They add nothing to a forecast from the time since the last outburst (the ΔAUC interval includes 0). The Greenland ice core around Dansgaard–Oeschger warmings gives the same picture, as Ditlevsen &amp; Johnsen found [15]. That is <i>consistent with</i> tipping driven by noise rather than by a slow approach to the fold (Prop. §3.3); it is not proof, because slowing down slower than this pipeline can resolve would look the same (The stack tab). <b>The lesson for early-warning practice</b> is in the bars below: reading trends by eye flags 28 % of matched moments when nothing happens, and only the matched comparison tells a warning from a coincidence.</div><div class="block"><span data-testid="block-label">how often each method flags real vs pseudo-onsets</span><div class="prah-plot" data-fig="fig/V1504_Cyg_1.json"></div></div>
+<div class="prah-refs">
+<b>How to read the bars.</b> Each pair is one method. Amber: the share of real onsets it flags.
+Blue-grey: the share of matched pseudo-onsets it flags. These are cuts at the same quiescence age in
+quiescences that did not end there (at least `stats.pseudo_min_lead_d` before their own onset), so
+every blue-grey flag is a false alarm. A useful warning needs amber well above blue-grey. The labels give
+k/n; the bars pool every pseudo-onset, so n is larger than the matched-test n in the cards.<br>
+<b>Methods.</b> <i>Trend reading</i>: every primary indicator trends the way a tipping point
+predicts over the quiescence (Kendall τ of variance &gt; 0 and of λ̂ &lt; 0; Prop. Eq. 9). This is
+the eyeball test. <i>Surrogate test</i>: that trend also beats AR(1) and IAAFT surrogates of the
+same segment at p &lt; 0.05 (one-sided, the larger of the two p-values; Prop. §3.7).
+<i>Either indicator</i>: an alarm when any one primary passes, which is what testing several
+indicators without correction amounts to. The headline test in the cards compares real onsets
+with their matched pseudo-onsets directly, Holm-corrected over the primaries (CLAUDE.md rule 5).<br>
+<b>Caveats.</b> One star (V1504 Cyg, Kepler short cadence; the analysis was tuned on it, the
+hold-out stars are still to run) and few NGRIP stadials (the counts are on the bars). λ̂ is
+−ln(AC2/AC1)/Δt, in which a white photon-noise factor cancels (Prop. Eq. 12, #77). On V1504 Cyg
+that factor is close to 1 (dev run, #77), so photon noise is not what drives λ̂.
+</div></section><section role="tabpanel" id="prah-explorer" aria-labelledby="tab-explorer" hidden>
+<div id="prah-explorer-view" data-dir="explorer/V1504_Cyg" data-start="63"
+  data-snaps='[0.0, 6.25, 13.600000000000001, 20.75, 32.45, 42.150000000000006, 50.25, 63.050000000000004, 71.25, 89.80000000000001, 100.7, 110.80000000000001, 120.9, 132.85, 143.25, 154.85000000000002, 165.8, 176.70000000000002, 189.15, 197.70000000000002, 215.4, 223.0, 231.3, 242.55, 251.65, 261.6, 270.40000000000003, 283.90000000000003, 294.35, 308.5, 326.0, 334.05, 343.95000000000005, 355.15000000000003, 365.55, 383.6, 403.05, 421.25, 433.85, 453.3, 476.1, 497.70000000000005, 513.15, 531.85, 543.6, 564.8000000000001, 583.35, 596.5500000000001, 603.45, 608.4, 615.8000000000001, 621.9000000000001, 629.5500000000001, 637.95, 650.2, 655.45, 661.2, 668.75, 675.3000000000001, 682.4000000000001, 689.35, 697.6500000000001, 706.25, 714.5500000000001, 728.3000000000001, 736.3000000000001, 746.6500000000001, 764.25, 772.3000000000001, 778.9000000000001, 787.6500000000001, 798.2, 806.0500000000001, 817.4000000000001, 833.95, 840.5500000000001, 845.1500000000001, 852.2, 856.45, 863.35, 869.9000000000001, 874.45, 891.3000000000001, 907.35, 915.25, 925.0, 932.6500000000001, 939.75, 949.9000000000001, 961.6500000000001, 969.4000000000001, 976.25, 986.4000000000001, 994.5, 1007.5, 1015.4000000000001, 1025.7, 1034.3500000000001, 1045.9, 1054.3, 1062.3, 1070.45, 1083.3500000000001, 1090.3, 1097.4, 1103.6000000000001, 1111.15, 1129.65, 1138.55, 1148.05, 1157.3500000000001, 1169.25, 1178.8, 1188.8, 1200.05, 1216.9, 1223.45, 1227.75, 1247.9, 1256.65, 1265.95, 1274.25, 1284.3000000000002, 1293.8500000000001, 1302.0500000000002, 1327.8000000000002, 1335.2, 1342.5500000000002, 1351.6000000000001, 1369.75, 1383.1000000000001, 1390.4, 1397.45, 1407.3500000000001, 1416.25]'>
+<div class="prose"><p>Move <strong>now</strong> to replay the light curve. The light curve and the indicators use only observations up to <em>now</em>: each window is stamped at its trailing edge, and the down-sampled curve shows only time bins that had closed by <em>now</em>, so it can lag by about an hour. Outbursts appear once they are detected, at their walked-back onset, and are classified NO/SO only after they end (grey = pending).</p>
+<p>The <strong>risk meter</strong> replays the stored forecast; its title names the scheme. <em>Walk-forward</em>: each quiescence is scored by a model trained only on quiescences that had already ended, so the first few have no model yet. <em>Retrospective replay</em> (block cross-validation): the model for an early quiescence also saw later ones. Either way, which quiescences count as segments is decided in hindsight.</p>
+<p>The <strong>slider track</strong> is the star's timeline: dark in quiescence, warming through each warning window (the forecast horizon before an onset, where the risk meter's target is 1), hot during outbursts, black over data gaps. Past <em>now</em> it is dimmed: that is the future of the replay. ⏮ / ⏭ jump to the start of the previous / next warning window;</p>
+<p><em>Static copy:</em> <em>now</em> is precomputed at the start of every warning window, so the slider snaps to the nearest one and ⏮ / ⏭ step through them.</p>
+</div>
+<style>#now-slider input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(to right, transparent var(--range_progress), rgba(11,16,32,0.6) var(--range_progress)), linear-gradient(to right, transparent 0%, transparent 0.843%, rgba(11,16,32,0.92) 0.843%, rgba(11,16,32,0.92) 0.997%, transparent 0.997%, transparent 3.795%, rgba(11,16,32,0.92) 3.795%, rgba(11,16,32,0.92) 3.823%, transparent 3.823%, transparent 4.275%, rgba(11,16,32,0.92) 4.275%, rgba(11,16,32,0.92) 4.352%, transparent 4.352%, transparent 6.039%, rgba(11,16,32,0.92) 6.039%, rgba(11,16,32,0.92) 6.106%, transparent 6.106%, transparent 6.257%, rgba(11,16,32,0.92) 6.257%, rgba(11,16,32,0.92) 6.381%, transparent 6.381%, transparent 6.885%, rgba(11,16,32,0.92) 6.885%, rgba(11,16,32,0.92) 6.895%, transparent 6.895%, transparent 7.808%, rgba(11,16,32,0.92) 7.808%, rgba(11,16,32,0.92) 7.866%, transparent 7.866%, transparent 8.513%, rgba(11,16,32,0.92) 8.513%, rgba(11,16,32,0.92) 8.575%, transparent 8.575%, transparent 10.687%, rgba(11,16,32,0.92) 10.687%, rgba(11,16,32,0.92) 10.836%, transparent 10.836%, transparent 12.661%, rgba(11,16,32,0.92) 12.661%, rgba(11,16,32,0.92) 12.862%, transparent 12.862%, transparent 15.047%, rgba(11,16,32,0.92) 15.047%, rgba(11,16,32,0.92) 15.110%, transparent 15.110%, transparent 15.991%, rgba(11,16,32,0.92) 15.991%, rgba(11,16,32,0.92) 16.271%, transparent 16.271%, transparent 19.183%, rgba(11,16,32,0.92) 19.183%, rgba(11,16,32,0.92) 19.273%, transparent 19.273%, transparent 21.490%, rgba(11,16,32,0.92) 21.490%, rgba(11,16,32,0.92) 21.580%, transparent 21.580%, transparent 23.522%, rgba(11,16,32,0.92) 23.522%, rgba(11,16,32,0.92) 23.572%, transparent 23.572%, transparent 25.934%, rgba(11,16,32,0.92) 25.934%, rgba(11,16,32,0.92) 26.024%, transparent 26.024%, transparent 27.928%, rgba(11,16,32,0.92) 27.928%, rgba(11,16,32,0.92) 27.988%, transparent 27.988%, transparent 30.162%, rgba(11,16,32,0.92) 30.162%, rgba(11,16,32,0.92) 30.229%, transparent 30.229%, transparent 32.345%, rgba(11,16,32,0.92) 32.345%, rgba(11,16,32,0.92) 32.406%, transparent 32.406%, transparent 34.523%, rgba(11,16,32,0.92) 34.523%, rgba(11,16,32,0.92) 34.579%, transparent 34.579%, transparent 36.631%, rgba(11,16,32,0.92) 36.631%, rgba(11,16,32,0.92) 36.694%, transparent 36.694%, transparent 38.086%, rgba(11,16,32,0.92) 38.086%, rgba(11,16,32,0.92) 38.121%, transparent 38.121%, transparent 38.694%, rgba(11,16,32,0.92) 38.694%, rgba(11,16,32,0.92) 39.805%, transparent 39.805%, transparent 41.613%, rgba(11,16,32,0.92) 41.613%, rgba(11,16,32,0.92) 41.803%, transparent 41.803%, transparent 44.518%, rgba(11,16,32,0.92) 44.518%, rgba(11,16,32,0.92) 44.951%, transparent 44.951%, transparent 47.513%, rgba(11,16,32,0.92) 47.513%, rgba(11,16,32,0.92) 47.563%, transparent 47.563%, transparent 49.567%, rgba(11,16,32,0.92) 49.567%, rgba(11,16,32,0.92) 49.613%, transparent 49.613%, transparent 51.805%, rgba(11,16,32,0.92) 51.805%, rgba(11,16,32,0.92) 51.869%, transparent 51.869%, transparent 53.988%, rgba(11,16,32,0.92) 53.988%, rgba(11,16,32,0.92) 54.047%, transparent 54.047%, transparent 56.259%, rgba(11,16,32,0.92) 56.259%, rgba(11,16,32,0.92) 56.318%, transparent 56.318%, transparent 58.442%, rgba(11,16,32,0.92) 58.442%, rgba(11,16,32,0.92) 58.508%, transparent 58.508%, transparent 60.693%, rgba(11,16,32,0.92) 60.693%, rgba(11,16,32,0.92) 60.748%, transparent 60.748%, transparent 62.869%, rgba(11,16,32,0.92) 62.869%, rgba(11,16,32,0.92) 62.933%, transparent 62.933%, transparent 63.348%, rgba(11,16,32,0.92) 63.348%, rgba(11,16,32,0.92) 63.512%, transparent 63.512%, transparent 65.340%, rgba(11,16,32,0.92) 65.340%, rgba(11,16,32,0.92) 65.416%, transparent 65.416%, transparent 66.630%, rgba(11,16,32,0.92) 66.630%, rgba(11,16,32,0.92) 66.783%, transparent 66.783%, transparent 66.954%, rgba(11,16,32,0.92) 66.954%, rgba(11,16,32,0.92) 67.021%, transparent 67.021%, transparent 67.280%, rgba(11,16,32,0.92) 67.280%, rgba(11,16,32,0.92) 67.332%, transparent 67.332%, transparent 69.256%, rgba(11,16,32,0.92) 69.256%, rgba(11,16,32,0.92) 69.320%, transparent 69.320%, transparent 69.715%, rgba(11,16,32,0.92) 69.715%, rgba(11,16,32,0.92) 70.034%, transparent 70.034%, transparent 71.228%, rgba(11,16,32,0.92) 71.228%, rgba(11,16,32,0.92) 71.279%, transparent 71.279%, transparent 73.546%, rgba(11,16,32,0.92) 73.546%, rgba(11,16,32,0.92) 73.596%, transparent 73.596%, transparent 75.652%, rgba(11,16,32,0.92) 75.652%, rgba(11,16,32,0.92) 75.717%, transparent 75.717%, transparent 77.328%, rgba(11,16,32,0.92) 77.328%, rgba(11,16,32,0.92) 77.361%, transparent 77.361%, transparent 77.633%, rgba(11,16,32,0.92) 77.633%, rgba(11,16,32,0.92) 77.709%, transparent 77.709%, transparent 78.787%, rgba(11,16,32,0.92) 78.787%, rgba(11,16,32,0.92) 79.275%, transparent 79.275%, transparent 79.879%, rgba(11,16,32,0.92) 79.879%, rgba(11,16,32,0.92) 79.960%, transparent 79.960%, transparent 82.082%, rgba(11,16,32,0.92) 82.082%, rgba(11,16,32,0.92) 82.142%, transparent 82.142%, transparent 84.545%, rgba(11,16,32,0.92) 84.545%, rgba(11,16,32,0.92) 84.699%, transparent 84.699%, transparent 86.865%, rgba(11,16,32,0.92) 86.865%, rgba(11,16,32,0.92) 86.935%, transparent 86.935%, transparent 87.464%, rgba(11,16,32,0.92) 87.464%, rgba(11,16,32,0.92) 87.861%, transparent 87.861%, transparent 89.051%, rgba(11,16,32,0.92) 89.051%, rgba(11,16,32,0.92) 89.112%, transparent 89.112%, transparent 91.566%, rgba(11,16,32,0.92) 91.566%, rgba(11,16,32,0.92) 91.636%, transparent 91.636%, transparent 92.001%, rgba(11,16,32,0.92) 92.001%, rgba(11,16,32,0.92) 92.801%, transparent 92.801%, transparent 95.354%, rgba(11,16,32,0.92) 95.354%, rgba(11,16,32,0.92) 95.436%, transparent 95.436%, transparent 97.675%, rgba(11,16,32,0.92) 97.675%, rgba(11,16,32,0.92) 97.764%, transparent 97.764%, transparent 97.877%, rgba(11,16,32,0.92) 97.877%, rgba(11,16,32,0.92) 97.885%, transparent 97.885%, transparent 99.337%, rgba(11,16,32,0.92) 99.337%, rgba(11,16,32,0.92) 99.704%, transparent 99.704%, transparent 100%), linear-gradient(to right, #16264A 0.000%, #16264A 0.000%, #A78BFA 0.006%, #FFB547 0.013%, #CFEFFF 0.073%, #FFB547 0.413%, #16264A 0.413%, #16264A 0.413%, #A78BFA 0.461%, #FFB547 0.509%, #CFEFFF 0.585%, #FFB547 0.909%, #16264A 0.909%, #16264A 0.909%, #A78BFA 0.968%, #FFB547 1.027%, #CFEFFF 1.113%, #FFB547 1.427%, #16264A 1.427%, #16264A 1.427%, #A78BFA 1.479%, #FFB547 1.530%, #CFEFFF 1.623%, #FFB547 1.930%, #16264A 1.930%, #16264A 1.930%, #A78BFA 2.142%, #FFB547 2.353%, #CFEFFF 2.403%, #FFB547 2.753%, #16264A 2.753%, #16264A 2.753%, #A78BFA 2.895%, #FFB547 3.037%, #CFEFFF 3.098%, #FFB547 3.437%, #16264A 3.437%, #16264A 3.437%, #A78BFA 3.522%, #FFB547 3.606%, #CFEFFF 3.721%, #FFB547 4.006%, #16264A 4.006%, #16264A 4.006%, #A78BFA 4.256%, #FFB547 4.506%, #CFEFFF 4.586%, #FFB547 4.906%, #16264A 4.906%, #16264A 4.906%, #A78BFA 4.995%, #FF6FB5 5.084%, #CFEFFF 5.331%, #FF6FB5 6.033%, #16264A 6.033%, #16264A 6.033%, #A78BFA 6.211%, #FFB547 6.389%, #CFEFFF 6.431%, #FFB547 6.789%, #16264A 6.789%, #16264A 6.789%, #A78BFA 6.972%, #FFB547 7.156%, #CFEFFF 7.197%, #FFB547 7.556%, #16264A 7.556%, #16264A 7.556%, #A78BFA 7.711%, #FFB547 7.866%, #CFEFFF 7.898%, #FFB547 8.266%, #16264A 8.266%, #16264A 8.266%, #A78BFA 8.420%, #FFB547 8.574%, #CFEFFF 8.610%, #FFB547 8.974%, #16264A 8.974%, #16264A 8.974%, #A78BFA 9.195%, #FFB547 9.416%, #CFEFFF 9.463%, #FFB547 9.816%, #16264A 9.816%, #16264A 9.816%, #A78BFA 9.982%, #FFB547 10.147%, #CFEFFF 10.213%, #FFB547 10.547%, #16264A 10.547%, #16264A 10.547%, #A78BFA 10.756%, #FFB547 10.965%, #CFEFFF 11.026%, #FFB547 11.365%, #16264A 11.365%, #16264A 11.365%, #A78BFA 11.550%, #FFB547 11.735%, #CFEFFF 11.805%, #FFB547 12.135%, #16264A 12.135%, #16264A 12.135%, #A78BFA 12.318%, #FFB547 12.502%, #CFEFFF 12.578%, #FFB547 12.902%, #16264A 12.902%, #16264A 12.902%, #A78BFA 13.139%, #FFB547 13.376%, #CFEFFF 13.460%, #FFB547 13.776%, #16264A 13.776%, #16264A 13.776%, #A78BFA 13.877%, #FF6FB5 13.978%, #CFEFFF 14.195%, #FF6FB5 14.900%, #16264A 14.900%, #16264A 14.900%, #A78BFA 15.061%, #FFB547 15.223%, #CFEFFF 15.266%, #FFB547 15.623%, #16264A 15.623%, #16264A 15.623%, #A78BFA 15.690%, #FFB547 15.757%, #CFEFFF 15.810%, #FFB547 16.157%, #16264A 16.157%, #16264A 16.157%, #A78BFA 16.250%, #FFB547 16.343%, #CFEFFF 16.409%, #FFB547 16.743%, #16264A 16.743%, #16264A 16.743%, #A78BFA 16.938%, #FFB547 17.132%, #CFEFFF 17.178%, #FFB547 17.532%, #16264A 17.532%, #16264A 17.532%, #A78BFA 17.652%, #FFB547 17.772%, #CFEFFF 17.835%, #FFB547 18.172%, #16264A 18.172%, #16264A 18.172%, #A78BFA 18.322%, #FFB547 18.473%, #CFEFFF 18.533%, #FFB547 18.873%, #16264A 18.873%, #16264A 18.873%, #A78BFA 18.983%, #FFB547 19.094%, #CFEFFF 19.181%, #FFB547 19.494%, #16264A 19.494%, #16264A 19.494%, #A78BFA 19.769%, #FFB547 20.044%, #CFEFFF 20.120%, #FFB547 20.444%, #16264A 20.444%, #16264A 20.444%, #A78BFA 20.610%, #FFB547 20.777%, #CFEFFF 20.882%, #FFB547 21.177%, #16264A 21.177%, #16264A 21.177%, #A78BFA 21.474%, #FF6FB5 21.772%, #CFEFFF 21.960%, #FF6FB5 22.653%, #16264A 22.653%, #16264A 22.653%, #A78BFA 22.829%, #FFB547 23.006%, #CFEFFF 23.039%, #FFB547 23.406%, #16264A 23.406%, #16264A 23.406%, #A78BFA 23.489%, #FFB547 23.572%, #CFEFFF 23.612%, #FFB547 23.972%, #16264A 23.972%, #16264A 23.972%, #A78BFA 24.119%, #FFB547 24.267%, #CFEFFF 24.310%, #FFB547 24.667%, #16264A 24.667%, #16264A 24.667%, #A78BFA 24.861%, #FFB547 25.055%, #CFEFFF 25.115%, #FFB547 25.455%, #16264A 25.455%, #16264A 25.455%, #A78BFA 25.622%, #FFB547 25.788%, #CFEFFF 25.861%, #FFB547 26.188%, #16264A 26.188%, #16264A 26.188%, #A78BFA 26.623%, #FFB547 27.058%, #CFEFFF 27.137%, #FFB547 27.458%, #16264A 27.458%, #16264A 27.458%, #A78BFA 27.941%, #FF6FB5 28.423%, #CFEFFF 28.647%, #FF6FB5 29.315%, #16264A 29.315%, #16264A 29.315%, #A78BFA 29.510%, #FFB547 29.704%, #CFEFFF 29.744%, #FFB547 30.104%, #16264A 30.104%, #16264A 30.104%, #A78BFA 30.348%, #FFB547 30.592%, #CFEFFF 30.637%, #FFB547 30.992%, #16264A 30.992%, #16264A 30.992%, #A78BFA 31.476%, #FFB547 31.960%, #CFEFFF 32.019%, #FFB547 32.360%, #16264A 32.360%, #16264A 32.365%, #A78BFA 32.965%, #FFB547 33.565%, #CFEFFF 33.629%, #FFB547 33.965%, #16264A 33.965%, #16264A 33.965%, #A78BFA 34.525%, #FFB547 35.084%, #CFEFFF 35.148%, #FFB547 35.484%, #16264A 35.484%, #16264A 35.484%, #A78BFA 35.828%, #FF6FB5 36.171%, #CFEFFF 36.375%, #FF6FB5 37.086%, #16264A 37.086%, #16264A 37.086%, #A78BFA 37.285%, #FFB547 37.485%, #CFEFFF 37.520%, #FFB547 37.885%, #16264A 37.885%, #16264A 37.885%, #A78BFA 38.098%, #FFB547 38.311%, #CFEFFF 38.360%, #FFB547 38.711%, #16264A 38.711%, #16264A 38.711%, #A78BFA 39.258%, #FFB547 39.805%, #FFB547 39.805%, #FFB547 40.205%, #16264A 40.205%, #16264A 40.205%, #A78BFA 40.658%, #FFB547 41.110%, #CFEFFF 41.174%, #FFB547 41.510%, #16264A 41.510%, #16264A 41.510%, #A78BFA 41.773%, #FFB547 42.036%, #CFEFFF 42.109%, #FFB547 42.436%, #16264A 42.436%, #16264A 42.436%, #A78BFA 42.479%, #FFB547 42.522%, #CFEFFF 42.632%, #FFB547 42.922%, #16264A 42.922%, #16264A 42.922%, #A78BFA 42.922%, #FFB547 42.922%, #CFEFFF 42.956%, #FFB547 43.270%, #16264A 43.270%, #16264A 43.270%, #A78BFA 43.331%, #FFB547 43.392%, #CFEFFF 43.500%, #FFB547 43.792%, #16264A 43.792%, #16264A 43.792%, #A78BFA 43.806%, #FFB547 43.820%, #CFEFFF 43.950%, #FFB547 44.220%, #16264A 44.220%, #16264A 44.220%, #A78BFA 44.289%, #FFB547 44.357%, #CFEFFF 44.477%, #FFB547 44.757%, #16264A 44.757%, #16264A 44.757%, #A78BFA 44.854%, #FF6FB5 44.951%, #CFEFFF 44.952%, #FF6FB5 45.579%, #16264A 45.579%, #16264A 45.579%, #A78BFA 45.696%, #FFB547 45.812%, #CFEFFF 45.868%, #FFB547 46.212%, #16264A 46.212%, #16264A 46.212%, #A78BFA 46.212%, #FFB547 46.212%, #CFEFFF 46.228%, #FFB547 46.580%, #16264A 46.580%, #16264A 46.580%, #A78BFA 46.582%, #FFB547 46.584%, #CFEFFF 46.635%, #FFB547 46.984%, #16264A 46.984%, #16264A 46.984%, #A78BFA 47.050%, #FFB547 47.116%, #CFEFFF 47.164%, #FFB547 47.516%, #16264A 47.516%, #16264A 47.516%, #A78BFA 47.546%, #FFB547 47.576%, #CFEFFF 47.644%, #FFB547 47.976%, #16264A 47.976%, #16264A 47.976%, #A78BFA 48.026%, #FFB547 48.076%, #CFEFFF 48.148%, #FFB547 48.476%, #16264A 48.476%, #16264A 48.476%, #A78BFA 48.522%, #FFB547 48.567%, #CFEFFF 48.652%, #FFB547 48.967%, #16264A 48.967%, #16264A 48.967%, #A78BFA 49.058%, #FFB547 49.148%, #CFEFFF 49.215%, #FFB547 49.548%, #16264A 49.548%, #16264A 49.548%, #A78BFA 49.651%, #FFB547 49.754%, #CFEFFF 49.828%, #FFB547 50.154%, #16264A 50.154%, #16264A 50.154%, #A78BFA 50.246%, #FFB547 50.338%, #CFEFFF 50.438%, #FFB547 50.738%, #16264A 50.738%, #16264A 50.738%, #A78BFA 51.021%, #FFB547 51.305%, #CFEFFF 51.363%, #FFB547 51.705%, #16264A 51.705%, #16264A 51.705%, #A78BFA 51.787%, #FFB547 51.869%, #CFEFFF 51.901%, #FFB547 52.269%, #16264A 52.269%, #16264A 52.269%, #A78BFA 52.432%, #FF6FB5 52.595%, #CFEFFF 52.816%, #FF6FB5 53.506%, #16264A 53.506%, #16264A 53.506%, #A78BFA 53.670%, #FFB547 53.833%, #CFEFFF 53.878%, #FFB547 54.233%, #16264A 54.233%, #16264A 54.233%, #A78BFA 54.317%, #FFB547 54.400%, #CFEFFF 54.447%, #FFB547 54.800%, #16264A 54.800%, #16264A 54.800%, #A78BFA 54.833%, #FFB547 54.866%, #CFEFFF 54.931%, #FFB547 55.266%, #16264A 55.266%, #16264A 55.266%, #A78BFA 55.373%, #FFB547 55.481%, #CFEFFF 55.537%, #FFB547 55.881%, #16264A 55.881%, #16264A 55.881%, #A78BFA 56.051%, #FFB547 56.222%, #CFEFFF 56.259%, #FFB547 56.622%, #16264A 56.622%, #16264A 56.622%, #A78BFA 56.699%, #FFB547 56.776%, #CFEFFF 56.837%, #FFB547 57.176%, #16264A 57.176%, #16264A 57.176%, #A78BFA 57.374%, #FFB547 57.572%, #CFEFFF 57.628%, #FFB547 57.972%, #16264A 57.972%, #16264A 57.972%, #A78BFA 58.355%, #FFB547 58.738%, #CFEFFF 58.794%, #FFB547 59.138%, #16264A 59.138%, #16264A 59.138%, #A78BFA 59.170%, #FFB547 59.202%, #CFEFFF 59.287%, #FFB547 59.602%, #16264A 59.602%, #16264A 59.602%, #A78BFA 59.602%, #FFB547 59.602%, #CFEFFF 59.614%, #FFB547 59.925%, #16264A 59.925%, #16264A 59.925%, #A78BFA 59.973%, #FFB547 60.020%, #CFEFFF 60.070%, #FFB547 60.420%, #16264A 60.420%, #16264A 60.420%, #A78BFA 60.420%, #FFB547 60.420%, #CFEFFF 60.420%, #FFB547 60.722%, #16264A 60.722%, #16264A 60.722%, #A78BFA 60.765%, #FFB547 60.808%, #CFEFFF 60.907%, #FFB547 61.208%, #16264A 61.208%, #16264A 61.208%, #A78BFA 61.237%, #FFB547 61.267%, #CFEFFF 61.401%, #FFB547 61.667%, #16264A 61.667%, #16264A 61.667%, #A78BFA 61.667%, #FF6FB5 61.667%, #CFEFFF 61.739%, #FF6FB5 62.429%, #16264A 62.429%, #16264A 62.429%, #A78BFA 62.601%, #FFB547 62.773%, #CFEFFF 62.814%, #FFB547 63.173%, #16264A 63.173%, #16264A 63.173%, #A78BFA 63.537%, #FFB547 63.902%, #CFEFFF 63.950%, #FFB547 64.302%, #16264A 64.302%, #16264A 64.302%, #A78BFA 64.380%, #FFB547 64.459%, #CFEFFF 64.509%, #FFB547 64.859%, #16264A 64.859%, #16264A 64.859%, #A78BFA 65.001%, #FFB547 65.143%, #CFEFFF 65.184%, #FFB547 65.543%, #16264A 65.543%, #16264A 65.543%, #A78BFA 65.612%, #FFB547 65.681%, #CFEFFF 65.763%, #FFB547 66.081%, #16264A 66.081%, #16264A 66.081%, #A78BFA 66.130%, #FFB547 66.180%, #CFEFFF 66.253%, #FFB547 66.580%, #16264A 66.580%, #16264A 66.580%, #A78BFA 66.738%, #FFB547 66.895%, #CFEFFF 66.945%, #FFB547 67.295%, #16264A 67.295%, #16264A 67.295%, #A78BFA 67.509%, #FFB547 67.723%, #CFEFFF 67.792%, #FFB547 68.123%, #16264A 68.123%, #16264A 68.123%, #A78BFA 68.195%, #FFB547 68.267%, #CFEFFF 68.368%, #FFB547 68.667%, #16264A 68.667%, #16264A 68.667%, #A78BFA 68.709%, #FFB547 68.750%, #CFEFFF 68.815%, #FFB547 69.150%, #16264A 69.150%, #16264A 69.150%, #A78BFA 69.306%, #FFB547 69.461%, #CFEFFF 69.535%, #FFB547 69.861%, #16264A 69.861%, #16264A 69.861%, #A78BFA 69.948%, #FF6FB5 70.034%, #CFEFFF 70.048%, #FF6FB5 70.585%, #16264A 70.585%, #16264A 70.585%, #A78BFA 70.766%, #FFB547 70.948%, #CFEFFF 70.985%, #FFB547 71.348%, #16264A 71.348%, #16264A 71.348%, #A78BFA 71.425%, #FFB547 71.501%, #CFEFFF 71.556%, #FFB547 71.901%, #16264A 71.901%, #16264A 71.901%, #A78BFA 72.065%, #FFB547 72.229%, #CFEFFF 72.270%, #FFB547 72.629%, #16264A 72.629%, #16264A 72.629%, #A78BFA 72.733%, #FFB547 72.837%, #CFEFFF 72.894%, #FFB547 73.237%, #16264A 73.237%, #16264A 73.237%, #A78BFA 73.443%, #FFB547 73.649%, #CFEFFF 73.700%, #FFB547 74.049%, #16264A 74.049%, #16264A 74.049%, #A78BFA 74.145%, #FFB547 74.241%, #CFEFFF 74.307%, #FFB547 74.641%, #16264A 74.641%, #16264A 74.641%, #A78BFA 74.722%, #FFB547 74.804%, #CFEFFF 74.894%, #FFB547 75.204%, #16264A 75.204%, #16264A 75.204%, #A78BFA 75.290%, #FFB547 75.377%, #CFEFFF 75.457%, #FFB547 75.777%, #16264A 75.777%, #16264A 75.777%, #A78BFA 76.030%, #FFB547 76.283%, #CFEFFF 76.345%, #FFB547 76.683%, #16264A 76.683%, #16264A 76.683%, #A78BFA 76.728%, #FFB547 76.772%, #CFEFFF 76.876%, #FFB547 77.172%, #16264A 77.172%, #16264A 77.172%, #A78BFA 77.223%, #FFB547 77.273%, #CFEFFF 77.361%, #FFB547 77.673%, #16264A 77.673%, #16264A 77.673%, #A78BFA 77.691%, #FFB547 77.708%, #FFB547 77.708%, #FFB547 78.108%, #16264A 78.108%, #16264A 78.108%, #A78BFA 78.174%, #FF6FB5 78.239%, #CFEFFF 78.456%, #FF6FB5 78.787%, #16264A 78.787%, #16264A 78.787%, #A78BFA 79.164%, #FFB547 79.542%, #CFEFFF 79.582%, #FFB547 79.942%, #16264A 79.942%, #16264A 79.942%, #A78BFA 80.055%, #FFB547 80.168%, #CFEFFF 80.206%, #FFB547 80.568%, #16264A 80.568%, #16264A 80.568%, #A78BFA 80.701%, #FFB547 80.834%, #CFEFFF 80.879%, #FFB547 81.234%, #16264A 81.234%, #16264A 81.234%, #A78BFA 81.362%, #FFB547 81.490%, #CFEFFF 81.533%, #FFB547 81.890%, #16264A 81.890%, #16264A 81.890%, #A78BFA 82.108%, #FFB547 82.327%, #CFEFFF 82.373%, #FFB547 82.727%, #16264A 82.727%, #16264A 82.727%, #A78BFA 82.862%, #FFB547 82.997%, #CFEFFF 83.058%, #FFB547 83.397%, #16264A 83.397%, #16264A 83.397%, #A78BFA 83.550%, #FFB547 83.702%, #CFEFFF 83.767%, #FFB547 84.102%, #16264A 84.102%, #16264A 84.102%, #A78BFA 84.297%, #FFB547 84.493%, #CFEFFF 84.545%, #FFB547 84.893%, #16264A 84.893%, #16264A 84.893%, #A78BFA 85.286%, #FFB547 85.679%, #CFEFFF 85.745%, #FFB547 86.079%, #16264A 86.079%, #16264A 86.079%, #A78BFA 86.109%, #FFB547 86.139%, #CFEFFF 86.209%, #FFB547 86.539%, #16264A 86.539%, #16264A 86.539%, #A78BFA 86.539%, #FF6FB5 86.539%, #CFEFFF 86.685%, #FF6FB5 87.409%, #16264A 87.409%, #16264A 87.409%, #A78BFA 87.635%, #FFB547 87.861%, #CFEFFF 87.862%, #FFB547 88.261%, #16264A 88.261%, #16264A 88.261%, #A78BFA 88.368%, #FFB547 88.476%, #CFEFFF 88.525%, #FFB547 88.876%, #16264A 88.876%, #16264A 88.876%, #A78BFA 89.003%, #FFB547 89.130%, #CFEFFF 89.176%, #FFB547 89.530%, #16264A 89.530%, #16264A 89.530%, #A78BFA 89.621%, #FFB547 89.711%, #CFEFFF 89.768%, #FFB547 90.111%, #16264A 90.111%, #16264A 90.111%, #A78BFA 90.266%, #FFB547 90.420%, #CFEFFF 90.472%, #FFB547 90.820%, #16264A 90.820%, #16264A 90.820%, #A78BFA 90.956%, #FFB547 91.091%, #CFEFFF 91.147%, #FFB547 91.491%, #16264A 91.491%, #16264A 91.491%, #A78BFA 91.580%, #FFB547 91.669%, #CFEFFF 91.750%, #FFB547 92.069%, #16264A 92.069%, #16264A 92.281%, #A78BFA 92.881%, #FFB547 93.481%, #CFEFFF 93.537%, #FFB547 93.881%, #16264A 93.881%, #16264A 93.881%, #A78BFA 93.941%, #FFB547 94.000%, #CFEFFF 94.124%, #FFB547 94.400%, #16264A 94.400%, #16264A 94.400%, #A78BFA 94.458%, #FFB547 94.516%, #CFEFFF 94.637%, #FFB547 94.916%, #16264A 94.916%, #16264A 94.916%, #A78BFA 95.036%, #FF6FB5 95.155%, #CFEFFF 95.302%, #FF6FB5 96.052%, #16264A 96.052%, #16264A 96.052%, #A78BFA 96.242%, #FFB547 96.431%, #CFEFFF 96.472%, #FFB547 96.831%, #16264A 96.831%, #16264A 96.831%, #A78BFA 97.101%, #FFB547 97.370%, #CFEFFF 97.412%, #FFB547 97.770%, #16264A 97.770%, #16264A 97.770%, #A78BFA 97.828%, #FFB547 97.885%, #CFEFFF 97.944%, #FFB547 98.285%, #16264A 98.285%, #16264A 98.285%, #A78BFA 98.333%, #FFB547 98.381%, #CFEFFF 98.441%, #FFB547 98.781%, #16264A 98.781%, #16264A 98.781%, #A78BFA 98.928%, #FFB547 99.075%, #CFEFFF 99.123%, #FFB547 99.475%, #16264A 99.475%, #16264A 99.475%, #A78BFA 99.589%, #FFB547 99.704%, #CFEFFF 99.754%, #FFB547 100.000%, #16264A 100.000%, #16264A 100.000%) !important; } #now-slider input[type=range]::-moz-range-track { background: linear-gradient(to right, transparent var(--range_progress), rgba(11,16,32,0.6) var(--range_progress)), linear-gradient(to right, transparent 0%, transparent 0.843%, rgba(11,16,32,0.92) 0.843%, rgba(11,16,32,0.92) 0.997%, transparent 0.997%, transparent 3.795%, rgba(11,16,32,0.92) 3.795%, rgba(11,16,32,0.92) 3.823%, transparent 3.823%, transparent 4.275%, rgba(11,16,32,0.92) 4.275%, rgba(11,16,32,0.92) 4.352%, transparent 4.352%, transparent 6.039%, rgba(11,16,32,0.92) 6.039%, rgba(11,16,32,0.92) 6.106%, transparent 6.106%, transparent 6.257%, rgba(11,16,32,0.92) 6.257%, rgba(11,16,32,0.92) 6.381%, transparent 6.381%, transparent 6.885%, rgba(11,16,32,0.92) 6.885%, rgba(11,16,32,0.92) 6.895%, transparent 6.895%, transparent 7.808%, rgba(11,16,32,0.92) 7.808%, rgba(11,16,32,0.92) 7.866%, transparent 7.866%, transparent 8.513%, rgba(11,16,32,0.92) 8.513%, rgba(11,16,32,0.92) 8.575%, transparent 8.575%, transparent 10.687%, rgba(11,16,32,0.92) 10.687%, rgba(11,16,32,0.92) 10.836%, transparent 10.836%, transparent 12.661%, rgba(11,16,32,0.92) 12.661%, rgba(11,16,32,0.92) 12.862%, transparent 12.862%, transparent 15.047%, rgba(11,16,32,0.92) 15.047%, rgba(11,16,32,0.92) 15.110%, transparent 15.110%, transparent 15.991%, rgba(11,16,32,0.92) 15.991%, rgba(11,16,32,0.92) 16.271%, transparent 16.271%, transparent 19.183%, rgba(11,16,32,0.92) 19.183%, rgba(11,16,32,0.92) 19.273%, transparent 19.273%, transparent 21.490%, rgba(11,16,32,0.92) 21.490%, rgba(11,16,32,0.92) 21.580%, transparent 21.580%, transparent 23.522%, rgba(11,16,32,0.92) 23.522%, rgba(11,16,32,0.92) 23.572%, transparent 23.572%, transparent 25.934%, rgba(11,16,32,0.92) 25.934%, rgba(11,16,32,0.92) 26.024%, transparent 26.024%, transparent 27.928%, rgba(11,16,32,0.92) 27.928%, rgba(11,16,32,0.92) 27.988%, transparent 27.988%, transparent 30.162%, rgba(11,16,32,0.92) 30.162%, rgba(11,16,32,0.92) 30.229%, transparent 30.229%, transparent 32.345%, rgba(11,16,32,0.92) 32.345%, rgba(11,16,32,0.92) 32.406%, transparent 32.406%, transparent 34.523%, rgba(11,16,32,0.92) 34.523%, rgba(11,16,32,0.92) 34.579%, transparent 34.579%, transparent 36.631%, rgba(11,16,32,0.92) 36.631%, rgba(11,16,32,0.92) 36.694%, transparent 36.694%, transparent 38.086%, rgba(11,16,32,0.92) 38.086%, rgba(11,16,32,0.92) 38.121%, transparent 38.121%, transparent 38.694%, rgba(11,16,32,0.92) 38.694%, rgba(11,16,32,0.92) 39.805%, transparent 39.805%, transparent 41.613%, rgba(11,16,32,0.92) 41.613%, rgba(11,16,32,0.92) 41.803%, transparent 41.803%, transparent 44.518%, rgba(11,16,32,0.92) 44.518%, rgba(11,16,32,0.92) 44.951%, transparent 44.951%, transparent 47.513%, rgba(11,16,32,0.92) 47.513%, rgba(11,16,32,0.92) 47.563%, transparent 47.563%, transparent 49.567%, rgba(11,16,32,0.92) 49.567%, rgba(11,16,32,0.92) 49.613%, transparent 49.613%, transparent 51.805%, rgba(11,16,32,0.92) 51.805%, rgba(11,16,32,0.92) 51.869%, transparent 51.869%, transparent 53.988%, rgba(11,16,32,0.92) 53.988%, rgba(11,16,32,0.92) 54.047%, transparent 54.047%, transparent 56.259%, rgba(11,16,32,0.92) 56.259%, rgba(11,16,32,0.92) 56.318%, transparent 56.318%, transparent 58.442%, rgba(11,16,32,0.92) 58.442%, rgba(11,16,32,0.92) 58.508%, transparent 58.508%, transparent 60.693%, rgba(11,16,32,0.92) 60.693%, rgba(11,16,32,0.92) 60.748%, transparent 60.748%, transparent 62.869%, rgba(11,16,32,0.92) 62.869%, rgba(11,16,32,0.92) 62.933%, transparent 62.933%, transparent 63.348%, rgba(11,16,32,0.92) 63.348%, rgba(11,16,32,0.92) 63.512%, transparent 63.512%, transparent 65.340%, rgba(11,16,32,0.92) 65.340%, rgba(11,16,32,0.92) 65.416%, transparent 65.416%, transparent 66.630%, rgba(11,16,32,0.92) 66.630%, rgba(11,16,32,0.92) 66.783%, transparent 66.783%, transparent 66.954%, rgba(11,16,32,0.92) 66.954%, rgba(11,16,32,0.92) 67.021%, transparent 67.021%, transparent 67.280%, rgba(11,16,32,0.92) 67.280%, rgba(11,16,32,0.92) 67.332%, transparent 67.332%, transparent 69.256%, rgba(11,16,32,0.92) 69.256%, rgba(11,16,32,0.92) 69.320%, transparent 69.320%, transparent 69.715%, rgba(11,16,32,0.92) 69.715%, rgba(11,16,32,0.92) 70.034%, transparent 70.034%, transparent 71.228%, rgba(11,16,32,0.92) 71.228%, rgba(11,16,32,0.92) 71.279%, transparent 71.279%, transparent 73.546%, rgba(11,16,32,0.92) 73.546%, rgba(11,16,32,0.92) 73.596%, transparent 73.596%, transparent 75.652%, rgba(11,16,32,0.92) 75.652%, rgba(11,16,32,0.92) 75.717%, transparent 75.717%, transparent 77.328%, rgba(11,16,32,0.92) 77.328%, rgba(11,16,32,0.92) 77.361%, transparent 77.361%, transparent 77.633%, rgba(11,16,32,0.92) 77.633%, rgba(11,16,32,0.92) 77.709%, transparent 77.709%, transparent 78.787%, rgba(11,16,32,0.92) 78.787%, rgba(11,16,32,0.92) 79.275%, transparent 79.275%, transparent 79.879%, rgba(11,16,32,0.92) 79.879%, rgba(11,16,32,0.92) 79.960%, transparent 79.960%, transparent 82.082%, rgba(11,16,32,0.92) 82.082%, rgba(11,16,32,0.92) 82.142%, transparent 82.142%, transparent 84.545%, rgba(11,16,32,0.92) 84.545%, rgba(11,16,32,0.92) 84.699%, transparent 84.699%, transparent 86.865%, rgba(11,16,32,0.92) 86.865%, rgba(11,16,32,0.92) 86.935%, transparent 86.935%, transparent 87.464%, rgba(11,16,32,0.92) 87.464%, rgba(11,16,32,0.92) 87.861%, transparent 87.861%, transparent 89.051%, rgba(11,16,32,0.92) 89.051%, rgba(11,16,32,0.92) 89.112%, transparent 89.112%, transparent 91.566%, rgba(11,16,32,0.92) 91.566%, rgba(11,16,32,0.92) 91.636%, transparent 91.636%, transparent 92.001%, rgba(11,16,32,0.92) 92.001%, rgba(11,16,32,0.92) 92.801%, transparent 92.801%, transparent 95.354%, rgba(11,16,32,0.92) 95.354%, rgba(11,16,32,0.92) 95.436%, transparent 95.436%, transparent 97.675%, rgba(11,16,32,0.92) 97.675%, rgba(11,16,32,0.92) 97.764%, transparent 97.764%, transparent 97.877%, rgba(11,16,32,0.92) 97.877%, rgba(11,16,32,0.92) 97.885%, transparent 97.885%, transparent 99.337%, rgba(11,16,32,0.92) 99.337%, rgba(11,16,32,0.92) 99.704%, transparent 99.704%, transparent 100%), linear-gradient(to right, #16264A 0.000%, #16264A 0.000%, #A78BFA 0.006%, #FFB547 0.013%, #CFEFFF 0.073%, #FFB547 0.413%, #16264A 0.413%, #16264A 0.413%, #A78BFA 0.461%, #FFB547 0.509%, #CFEFFF 0.585%, #FFB547 0.909%, #16264A 0.909%, #16264A 0.909%, #A78BFA 0.968%, #FFB547 1.027%, #CFEFFF 1.113%, #FFB547 1.427%, #16264A 1.427%, #16264A 1.427%, #A78BFA 1.479%, #FFB547 1.530%, #CFEFFF 1.623%, #FFB547 1.930%, #16264A 1.930%, #16264A 1.930%, #A78BFA 2.142%, #FFB547 2.353%, #CFEFFF 2.403%, #FFB547 2.753%, #16264A 2.753%, #16264A 2.753%, #A78BFA 2.895%, #FFB547 3.037%, #CFEFFF 3.098%, #FFB547 3.437%, #16264A 3.437%, #16264A 3.437%, #A78BFA 3.522%, #FFB547 3.606%, #CFEFFF 3.721%, #FFB547 4.006%, #16264A 4.006%, #16264A 4.006%, #A78BFA 4.256%, #FFB547 4.506%, #CFEFFF 4.586%, #FFB547 4.906%, #16264A 4.906%, #16264A 4.906%, #A78BFA 4.995%, #FF6FB5 5.084%, #CFEFFF 5.331%, #FF6FB5 6.033%, #16264A 6.033%, #16264A 6.033%, #A78BFA 6.211%, #FFB547 6.389%, #CFEFFF 6.431%, #FFB547 6.789%, #16264A 6.789%, #16264A 6.789%, #A78BFA 6.972%, #FFB547 7.156%, #CFEFFF 7.197%, #FFB547 7.556%, #16264A 7.556%, #16264A 7.556%, #A78BFA 7.711%, #FFB547 7.866%, #CFEFFF 7.898%, #FFB547 8.266%, #16264A 8.266%, #16264A 8.266%, #A78BFA 8.420%, #FFB547 8.574%, #CFEFFF 8.610%, #FFB547 8.974%, #16264A 8.974%, #16264A 8.974%, #A78BFA 9.195%, #FFB547 9.416%, #CFEFFF 9.463%, #FFB547 9.816%, #16264A 9.816%, #16264A 9.816%, #A78BFA 9.982%, #FFB547 10.147%, #CFEFFF 10.213%, #FFB547 10.547%, #16264A 10.547%, #16264A 10.547%, #A78BFA 10.756%, #FFB547 10.965%, #CFEFFF 11.026%, #FFB547 11.365%, #16264A 11.365%, #16264A 11.365%, #A78BFA 11.550%, #FFB547 11.735%, #CFEFFF 11.805%, #FFB547 12.135%, #16264A 12.135%, #16264A 12.135%, #A78BFA 12.318%, #FFB547 12.502%, #CFEFFF 12.578%, #FFB547 12.902%, #16264A 12.902%, #16264A 12.902%, #A78BFA 13.139%, #FFB547 13.376%, #CFEFFF 13.460%, #FFB547 13.776%, #16264A 13.776%, #16264A 13.776%, #A78BFA 13.877%, #FF6FB5 13.978%, #CFEFFF 14.195%, #FF6FB5 14.900%, #16264A 14.900%, #16264A 14.900%, #A78BFA 15.061%, #FFB547 15.223%, #CFEFFF 15.266%, #FFB547 15.623%, #16264A 15.623%, #16264A 15.623%, #A78BFA 15.690%, #FFB547 15.757%, #CFEFFF 15.810%, #FFB547 16.157%, #16264A 16.157%, #16264A 16.157%, #A78BFA 16.250%, #FFB547 16.343%, #CFEFFF 16.409%, #FFB547 16.743%, #16264A 16.743%, #16264A 16.743%, #A78BFA 16.938%, #FFB547 17.132%, #CFEFFF 17.178%, #FFB547 17.532%, #16264A 17.532%, #16264A 17.532%, #A78BFA 17.652%, #FFB547 17.772%, #CFEFFF 17.835%, #FFB547 18.172%, #16264A 18.172%, #16264A 18.172%, #A78BFA 18.322%, #FFB547 18.473%, #CFEFFF 18.533%, #FFB547 18.873%, #16264A 18.873%, #16264A 18.873%, #A78BFA 18.983%, #FFB547 19.094%, #CFEFFF 19.181%, #FFB547 19.494%, #16264A 19.494%, #16264A 19.494%, #A78BFA 19.769%, #FFB547 20.044%, #CFEFFF 20.120%, #FFB547 20.444%, #16264A 20.444%, #16264A 20.444%, #A78BFA 20.610%, #FFB547 20.777%, #CFEFFF 20.882%, #FFB547 21.177%, #16264A 21.177%, #16264A 21.177%, #A78BFA 21.474%, #FF6FB5 21.772%, #CFEFFF 21.960%, #FF6FB5 22.653%, #16264A 22.653%, #16264A 22.653%, #A78BFA 22.829%, #FFB547 23.006%, #CFEFFF 23.039%, #FFB547 23.406%, #16264A 23.406%, #16264A 23.406%, #A78BFA 23.489%, #FFB547 23.572%, #CFEFFF 23.612%, #FFB547 23.972%, #16264A 23.972%, #16264A 23.972%, #A78BFA 24.119%, #FFB547 24.267%, #CFEFFF 24.310%, #FFB547 24.667%, #16264A 24.667%, #16264A 24.667%, #A78BFA 24.861%, #FFB547 25.055%, #CFEFFF 25.115%, #FFB547 25.455%, #16264A 25.455%, #16264A 25.455%, #A78BFA 25.622%, #FFB547 25.788%, #CFEFFF 25.861%, #FFB547 26.188%, #16264A 26.188%, #16264A 26.188%, #A78BFA 26.623%, #FFB547 27.058%, #CFEFFF 27.137%, #FFB547 27.458%, #16264A 27.458%, #16264A 27.458%, #A78BFA 27.941%, #FF6FB5 28.423%, #CFEFFF 28.647%, #FF6FB5 29.315%, #16264A 29.315%, #16264A 29.315%, #A78BFA 29.510%, #FFB547 29.704%, #CFEFFF 29.744%, #FFB547 30.104%, #16264A 30.104%, #16264A 30.104%, #A78BFA 30.348%, #FFB547 30.592%, #CFEFFF 30.637%, #FFB547 30.992%, #16264A 30.992%, #16264A 30.992%, #A78BFA 31.476%, #FFB547 31.960%, #CFEFFF 32.019%, #FFB547 32.360%, #16264A 32.360%, #16264A 32.365%, #A78BFA 32.965%, #FFB547 33.565%, #CFEFFF 33.629%, #FFB547 33.965%, #16264A 33.965%, #16264A 33.965%, #A78BFA 34.525%, #FFB547 35.084%, #CFEFFF 35.148%, #FFB547 35.484%, #16264A 35.484%, #16264A 35.484%, #A78BFA 35.828%, #FF6FB5 36.171%, #CFEFFF 36.375%, #FF6FB5 37.086%, #16264A 37.086%, #16264A 37.086%, #A78BFA 37.285%, #FFB547 37.485%, #CFEFFF 37.520%, #FFB547 37.885%, #16264A 37.885%, #16264A 37.885%, #A78BFA 38.098%, #FFB547 38.311%, #CFEFFF 38.360%, #FFB547 38.711%, #16264A 38.711%, #16264A 38.711%, #A78BFA 39.258%, #FFB547 39.805%, #FFB547 39.805%, #FFB547 40.205%, #16264A 40.205%, #16264A 40.205%, #A78BFA 40.658%, #FFB547 41.110%, #CFEFFF 41.174%, #FFB547 41.510%, #16264A 41.510%, #16264A 41.510%, #A78BFA 41.773%, #FFB547 42.036%, #CFEFFF 42.109%, #FFB547 42.436%, #16264A 42.436%, #16264A 42.436%, #A78BFA 42.479%, #FFB547 42.522%, #CFEFFF 42.632%, #FFB547 42.922%, #16264A 42.922%, #16264A 42.922%, #A78BFA 42.922%, #FFB547 42.922%, #CFEFFF 42.956%, #FFB547 43.270%, #16264A 43.270%, #16264A 43.270%, #A78BFA 43.331%, #FFB547 43.392%, #CFEFFF 43.500%, #FFB547 43.792%, #16264A 43.792%, #16264A 43.792%, #A78BFA 43.806%, #FFB547 43.820%, #CFEFFF 43.950%, #FFB547 44.220%, #16264A 44.220%, #16264A 44.220%, #A78BFA 44.289%, #FFB547 44.357%, #CFEFFF 44.477%, #FFB547 44.757%, #16264A 44.757%, #16264A 44.757%, #A78BFA 44.854%, #FF6FB5 44.951%, #CFEFFF 44.952%, #FF6FB5 45.579%, #16264A 45.579%, #16264A 45.579%, #A78BFA 45.696%, #FFB547 45.812%, #CFEFFF 45.868%, #FFB547 46.212%, #16264A 46.212%, #16264A 46.212%, #A78BFA 46.212%, #FFB547 46.212%, #CFEFFF 46.228%, #FFB547 46.580%, #16264A 46.580%, #16264A 46.580%, #A78BFA 46.582%, #FFB547 46.584%, #CFEFFF 46.635%, #FFB547 46.984%, #16264A 46.984%, #16264A 46.984%, #A78BFA 47.050%, #FFB547 47.116%, #CFEFFF 47.164%, #FFB547 47.516%, #16264A 47.516%, #16264A 47.516%, #A78BFA 47.546%, #FFB547 47.576%, #CFEFFF 47.644%, #FFB547 47.976%, #16264A 47.976%, #16264A 47.976%, #A78BFA 48.026%, #FFB547 48.076%, #CFEFFF 48.148%, #FFB547 48.476%, #16264A 48.476%, #16264A 48.476%, #A78BFA 48.522%, #FFB547 48.567%, #CFEFFF 48.652%, #FFB547 48.967%, #16264A 48.967%, #16264A 48.967%, #A78BFA 49.058%, #FFB547 49.148%, #CFEFFF 49.215%, #FFB547 49.548%, #16264A 49.548%, #16264A 49.548%, #A78BFA 49.651%, #FFB547 49.754%, #CFEFFF 49.828%, #FFB547 50.154%, #16264A 50.154%, #16264A 50.154%, #A78BFA 50.246%, #FFB547 50.338%, #CFEFFF 50.438%, #FFB547 50.738%, #16264A 50.738%, #16264A 50.738%, #A78BFA 51.021%, #FFB547 51.305%, #CFEFFF 51.363%, #FFB547 51.705%, #16264A 51.705%, #16264A 51.705%, #A78BFA 51.787%, #FFB547 51.869%, #CFEFFF 51.901%, #FFB547 52.269%, #16264A 52.269%, #16264A 52.269%, #A78BFA 52.432%, #FF6FB5 52.595%, #CFEFFF 52.816%, #FF6FB5 53.506%, #16264A 53.506%, #16264A 53.506%, #A78BFA 53.670%, #FFB547 53.833%, #CFEFFF 53.878%, #FFB547 54.233%, #16264A 54.233%, #16264A 54.233%, #A78BFA 54.317%, #FFB547 54.400%, #CFEFFF 54.447%, #FFB547 54.800%, #16264A 54.800%, #16264A 54.800%, #A78BFA 54.833%, #FFB547 54.866%, #CFEFFF 54.931%, #FFB547 55.266%, #16264A 55.266%, #16264A 55.266%, #A78BFA 55.373%, #FFB547 55.481%, #CFEFFF 55.537%, #FFB547 55.881%, #16264A 55.881%, #16264A 55.881%, #A78BFA 56.051%, #FFB547 56.222%, #CFEFFF 56.259%, #FFB547 56.622%, #16264A 56.622%, #16264A 56.622%, #A78BFA 56.699%, #FFB547 56.776%, #CFEFFF 56.837%, #FFB547 57.176%, #16264A 57.176%, #16264A 57.176%, #A78BFA 57.374%, #FFB547 57.572%, #CFEFFF 57.628%, #FFB547 57.972%, #16264A 57.972%, #16264A 57.972%, #A78BFA 58.355%, #FFB547 58.738%, #CFEFFF 58.794%, #FFB547 59.138%, #16264A 59.138%, #16264A 59.138%, #A78BFA 59.170%, #FFB547 59.202%, #CFEFFF 59.287%, #FFB547 59.602%, #16264A 59.602%, #16264A 59.602%, #A78BFA 59.602%, #FFB547 59.602%, #CFEFFF 59.614%, #FFB547 59.925%, #16264A 59.925%, #16264A 59.925%, #A78BFA 59.973%, #FFB547 60.020%, #CFEFFF 60.070%, #FFB547 60.420%, #16264A 60.420%, #16264A 60.420%, #A78BFA 60.420%, #FFB547 60.420%, #CFEFFF 60.420%, #FFB547 60.722%, #16264A 60.722%, #16264A 60.722%, #A78BFA 60.765%, #FFB547 60.808%, #CFEFFF 60.907%, #FFB547 61.208%, #16264A 61.208%, #16264A 61.208%, #A78BFA 61.237%, #FFB547 61.267%, #CFEFFF 61.401%, #FFB547 61.667%, #16264A 61.667%, #16264A 61.667%, #A78BFA 61.667%, #FF6FB5 61.667%, #CFEFFF 61.739%, #FF6FB5 62.429%, #16264A 62.429%, #16264A 62.429%, #A78BFA 62.601%, #FFB547 62.773%, #CFEFFF 62.814%, #FFB547 63.173%, #16264A 63.173%, #16264A 63.173%, #A78BFA 63.537%, #FFB547 63.902%, #CFEFFF 63.950%, #FFB547 64.302%, #16264A 64.302%, #16264A 64.302%, #A78BFA 64.380%, #FFB547 64.459%, #CFEFFF 64.509%, #FFB547 64.859%, #16264A 64.859%, #16264A 64.859%, #A78BFA 65.001%, #FFB547 65.143%, #CFEFFF 65.184%, #FFB547 65.543%, #16264A 65.543%, #16264A 65.543%, #A78BFA 65.612%, #FFB547 65.681%, #CFEFFF 65.763%, #FFB547 66.081%, #16264A 66.081%, #16264A 66.081%, #A78BFA 66.130%, #FFB547 66.180%, #CFEFFF 66.253%, #FFB547 66.580%, #16264A 66.580%, #16264A 66.580%, #A78BFA 66.738%, #FFB547 66.895%, #CFEFFF 66.945%, #FFB547 67.295%, #16264A 67.295%, #16264A 67.295%, #A78BFA 67.509%, #FFB547 67.723%, #CFEFFF 67.792%, #FFB547 68.123%, #16264A 68.123%, #16264A 68.123%, #A78BFA 68.195%, #FFB547 68.267%, #CFEFFF 68.368%, #FFB547 68.667%, #16264A 68.667%, #16264A 68.667%, #A78BFA 68.709%, #FFB547 68.750%, #CFEFFF 68.815%, #FFB547 69.150%, #16264A 69.150%, #16264A 69.150%, #A78BFA 69.306%, #FFB547 69.461%, #CFEFFF 69.535%, #FFB547 69.861%, #16264A 69.861%, #16264A 69.861%, #A78BFA 69.948%, #FF6FB5 70.034%, #CFEFFF 70.048%, #FF6FB5 70.585%, #16264A 70.585%, #16264A 70.585%, #A78BFA 70.766%, #FFB547 70.948%, #CFEFFF 70.985%, #FFB547 71.348%, #16264A 71.348%, #16264A 71.348%, #A78BFA 71.425%, #FFB547 71.501%, #CFEFFF 71.556%, #FFB547 71.901%, #16264A 71.901%, #16264A 71.901%, #A78BFA 72.065%, #FFB547 72.229%, #CFEFFF 72.270%, #FFB547 72.629%, #16264A 72.629%, #16264A 72.629%, #A78BFA 72.733%, #FFB547 72.837%, #CFEFFF 72.894%, #FFB547 73.237%, #16264A 73.237%, #16264A 73.237%, #A78BFA 73.443%, #FFB547 73.649%, #CFEFFF 73.700%, #FFB547 74.049%, #16264A 74.049%, #16264A 74.049%, #A78BFA 74.145%, #FFB547 74.241%, #CFEFFF 74.307%, #FFB547 74.641%, #16264A 74.641%, #16264A 74.641%, #A78BFA 74.722%, #FFB547 74.804%, #CFEFFF 74.894%, #FFB547 75.204%, #16264A 75.204%, #16264A 75.204%, #A78BFA 75.290%, #FFB547 75.377%, #CFEFFF 75.457%, #FFB547 75.777%, #16264A 75.777%, #16264A 75.777%, #A78BFA 76.030%, #FFB547 76.283%, #CFEFFF 76.345%, #FFB547 76.683%, #16264A 76.683%, #16264A 76.683%, #A78BFA 76.728%, #FFB547 76.772%, #CFEFFF 76.876%, #FFB547 77.172%, #16264A 77.172%, #16264A 77.172%, #A78BFA 77.223%, #FFB547 77.273%, #CFEFFF 77.361%, #FFB547 77.673%, #16264A 77.673%, #16264A 77.673%, #A78BFA 77.691%, #FFB547 77.708%, #FFB547 77.708%, #FFB547 78.108%, #16264A 78.108%, #16264A 78.108%, #A78BFA 78.174%, #FF6FB5 78.239%, #CFEFFF 78.456%, #FF6FB5 78.787%, #16264A 78.787%, #16264A 78.787%, #A78BFA 79.164%, #FFB547 79.542%, #CFEFFF 79.582%, #FFB547 79.942%, #16264A 79.942%, #16264A 79.942%, #A78BFA 80.055%, #FFB547 80.168%, #CFEFFF 80.206%, #FFB547 80.568%, #16264A 80.568%, #16264A 80.568%, #A78BFA 80.701%, #FFB547 80.834%, #CFEFFF 80.879%, #FFB547 81.234%, #16264A 81.234%, #16264A 81.234%, #A78BFA 81.362%, #FFB547 81.490%, #CFEFFF 81.533%, #FFB547 81.890%, #16264A 81.890%, #16264A 81.890%, #A78BFA 82.108%, #FFB547 82.327%, #CFEFFF 82.373%, #FFB547 82.727%, #16264A 82.727%, #16264A 82.727%, #A78BFA 82.862%, #FFB547 82.997%, #CFEFFF 83.058%, #FFB547 83.397%, #16264A 83.397%, #16264A 83.397%, #A78BFA 83.550%, #FFB547 83.702%, #CFEFFF 83.767%, #FFB547 84.102%, #16264A 84.102%, #16264A 84.102%, #A78BFA 84.297%, #FFB547 84.493%, #CFEFFF 84.545%, #FFB547 84.893%, #16264A 84.893%, #16264A 84.893%, #A78BFA 85.286%, #FFB547 85.679%, #CFEFFF 85.745%, #FFB547 86.079%, #16264A 86.079%, #16264A 86.079%, #A78BFA 86.109%, #FFB547 86.139%, #CFEFFF 86.209%, #FFB547 86.539%, #16264A 86.539%, #16264A 86.539%, #A78BFA 86.539%, #FF6FB5 86.539%, #CFEFFF 86.685%, #FF6FB5 87.409%, #16264A 87.409%, #16264A 87.409%, #A78BFA 87.635%, #FFB547 87.861%, #CFEFFF 87.862%, #FFB547 88.261%, #16264A 88.261%, #16264A 88.261%, #A78BFA 88.368%, #FFB547 88.476%, #CFEFFF 88.525%, #FFB547 88.876%, #16264A 88.876%, #16264A 88.876%, #A78BFA 89.003%, #FFB547 89.130%, #CFEFFF 89.176%, #FFB547 89.530%, #16264A 89.530%, #16264A 89.530%, #A78BFA 89.621%, #FFB547 89.711%, #CFEFFF 89.768%, #FFB547 90.111%, #16264A 90.111%, #16264A 90.111%, #A78BFA 90.266%, #FFB547 90.420%, #CFEFFF 90.472%, #FFB547 90.820%, #16264A 90.820%, #16264A 90.820%, #A78BFA 90.956%, #FFB547 91.091%, #CFEFFF 91.147%, #FFB547 91.491%, #16264A 91.491%, #16264A 91.491%, #A78BFA 91.580%, #FFB547 91.669%, #CFEFFF 91.750%, #FFB547 92.069%, #16264A 92.069%, #16264A 92.281%, #A78BFA 92.881%, #FFB547 93.481%, #CFEFFF 93.537%, #FFB547 93.881%, #16264A 93.881%, #16264A 93.881%, #A78BFA 93.941%, #FFB547 94.000%, #CFEFFF 94.124%, #FFB547 94.400%, #16264A 94.400%, #16264A 94.400%, #A78BFA 94.458%, #FFB547 94.516%, #CFEFFF 94.637%, #FFB547 94.916%, #16264A 94.916%, #16264A 94.916%, #A78BFA 95.036%, #FF6FB5 95.155%, #CFEFFF 95.302%, #FF6FB5 96.052%, #16264A 96.052%, #16264A 96.052%, #A78BFA 96.242%, #FFB547 96.431%, #CFEFFF 96.472%, #FFB547 96.831%, #16264A 96.831%, #16264A 96.831%, #A78BFA 97.101%, #FFB547 97.370%, #CFEFFF 97.412%, #FFB547 97.770%, #16264A 97.770%, #16264A 97.770%, #A78BFA 97.828%, #FFB547 97.885%, #CFEFFF 97.944%, #FFB547 98.285%, #16264A 98.285%, #16264A 98.285%, #A78BFA 98.333%, #FFB547 98.381%, #CFEFFF 98.441%, #FFB547 98.781%, #16264A 98.781%, #16264A 98.781%, #A78BFA 98.928%, #FFB547 99.075%, #CFEFFF 99.123%, #FFB547 99.475%, #16264A 99.475%, #16264A 99.475%, #A78BFA 99.589%, #FFB547 99.704%, #CFEFFF 99.754%, #FFB547 100.000%, #16264A 100.000%, #16264A 100.000%) !important; }</style>
+<div id="now-slider"><label for="prah-now">now · days since the start of the light curve</label>
+<input id="prah-now" type="range" min="0" max="1421.4778" step="any" value="714.5500000000001"></div>
+<div class="prah-legend"><span><i style="background:#16264A"></i>quiescence</span><span><i style="background:linear-gradient(to right,#16264A,#A78BFA,#FFB547)"></i>warning window (onset within the forecast horizon), ending in the outburst's colour</span><span><i style="background:#FFB547"></i>normal outburst</span><span><i style="background:#FF6FB5"></i>superoutburst</span><span><i style="background:rgba(11,16,32,0.92)"></i>data gap</span><span><i style="background:repeating-linear-gradient(90deg,#2A3A5E 0 3px,#0B1020 3px 6px)"></i>after now: the future of the replay (dimmed)</span></div>
+<div class="prah-nav" style="gap:8px">
+ <button class="jump" type="button" data-move="prev">⏮ previous warning window</button>
+ <button class="jump" type="button" data-move="next">next warning window ⏭</button>
+ <div class="prah-phase-readout"></div>
+</div>
+<div class="prose prah-caption"></div>
+<div class="prah-verdict"><b>Read the risk meter as a replay, not a warning.</b> The indicators add no forecast skill over the time since the last outburst: AUC 0.58 with the indicators vs 0.60 without, ΔAUC -0.02 [-0.09, +0.05] (95 %, walk-forward, first prediction after 10 segments). A moment where <i>+ EWS</i> sits above <i>baseline</i> is therefore not by itself a sign that an outburst is coming (Crash test tab).</div>
+<div class="block"><span data-testid="block-label">light curve</span><div class="prah-plot" data-explorer></div></div>
+<div class="prah-row"><div class="block"><span data-testid="block-label">rolling indicators</span><div class="prah-plot" data-explorer></div></div><div class="block"><span data-testid="block-label">risk</span><div class="prah-plot" data-explorer></div></div></div>
+</div></section><section role="tabpanel" id="prah-spectrum" aria-labelledby="tab-spectrum" hidden>
+<div class="prah-hero">
+<h2>Does the disk's flicker <em>slow down</em> before it erupts?</h2>
+<p>Near a tipping point a system recovers more slowly from every nudge. In the power spectrum of its
+flickering this shows up as <i>reddening</i>: the break frequency f_b = λ/2π slides down and the
+low-frequency power climbs. Below, every quiescence of the star is cut into 0.5-day windows, lined up on
+the moment of the next outburst, and compared with the same analysis around random pseudo-onsets.</p>
+</div><div class="prah-cards"><div class="prah-card"><div class="k">windows · segments</div><div class="v ">2170 · 58</div><div class="n">0.5 d windows, 58.8 s cadence, Kepler SC</div></div><div class="prah-card"><div class="k">fast break f₂</div><div class="v cool">0.58 mHz</div><div class="n">period 29 min · log f = -3.24</div></div><div class="prah-card"><div class="k">slow break f₁</div><div class="v cool">58 µHz</div><div class="n">period 4.8 h</div></div><div class="prah-card"><div class="k">f₂ trend toward onset</div><div class="v warm">+0.15</div><div class="n">log–log slope vs t_c − t · CSD predicts +0.50</div></div><div class="prah-card"><div class="k">low-f power trend</div><div class="v warm">+0.04</div><div class="n">log–log slope vs t_c − t · CSD predicts −1.00</div></div><div class="prah-card"><div class="k">two components vs one</div><div class="v ">ΔAIC 1,722</div><div class="n">two Lorentzians beat a single OU spectrum</div></div></div><div class="prah-verdict"><b>No departure from the pseudo-onset null.</b> Through the last 4.5 days of quiescence the fast break f₂ stays inside the pseudo-onset 95 % band in all 17 time bins. Scaling slopes toward onset (point estimates, no intervals): f₂ +0.15 (CSD predicts +0.5), low-frequency power +0.04 (CSD predicts −1). Forecast for comparison: ΔAUC (EWS − quiescence age) = -0.02 [-0.09, +0.05], walk-forward, first prediction after 10 segments. In the final half day the power sits <b>-1.9 σ</b> from the pseudo-onset null across frequencies (see caveat below).</div><div class="block"><span data-testid="block-label">superposed dynamic power spectrum</span><div class="prah-plot" data-fig="fig/V1504_Cyg_2.json"></div></div><div class="block"><span data-testid="block-label">f·P(f) by time to onset</span><div class="prah-plot" data-fig="fig/V1504_Cyg_3.json"></div></div><div class="block"><span data-testid="block-label">breaks and low-frequency power vs time to onset</span><div class="prah-plot" data-fig="fig/V1504_Cyg_4.json"></div></div><details><summary>Method, caveats and sources</summary>
+<div class="prah-refs">
+<b>Method.</b> Hann-tapered periodograms of 0.5 d windows of detrended ln F (Kepler short cadence),
+stamped at the trailing edge. Map: log₁₀ power relative to each segment's own mean, median over
+segments. Null: each segment truncated at a random pseudo-onset (200 draws). Fits: averaged-periodogram
+Whittle likelihood, two zero-centred Lorentzians + white noise, with orbital and superhump harmonics
+masked; bootstrap over segments for 95 % intervals.<br>
+<b>Caveat.</b> The null does not refit the detrend, so the last ~0.5 d before a real onset sits at the
+edge of the smoother while pseudo-onsets sit inside it; a near-onset difference must be confirmed
+with the refit matched null (dnews.stats.nulls).<br>
+<b>Sources.</b>
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7536046" target="_blank">Bury, Bauch &amp; Anand 2020</a>
+(spectral EWS, fold vs Hopf) ·
+<a href="https://arxiv.org/abs/0910.2706" target="_blank">Vaughan 2010</a> (Whittle fits) ·
+<a href="https://arxiv.org/abs/1505.05369" target="_blank">Dobrotka &amp; Ness 2015</a> and
+<a href="https://arxiv.org/abs/1604.07280" target="_blank">Dobrotka et al. 2016</a> (two-component
+flickering in V1504 Cyg) ·
+<a href="https://web3.arxiv.org/abs/1501.05295" target="_blank">Van de Sande et al. 2015</a>
+(rms–flux, why ln F) · Prettyman et al. 2022 (spectral exponent).
+</div></details></section><section role="tabpanel" id="prah-stack" aria-labelledby="tab-stack" hidden><div class="block"><span data-testid="block-label">superposed epochs vs pseudo-onset null · time bins with ≥ 10 quiescences</span><div class="prah-plot" data-fig="fig/V1504_Cyg_5.json"></div></div><div class="block"><span data-testid="block-label">log–log scaling</span><div class="prah-plot" data-fig="fig/V1504_Cyg_6.json"></div></div><div class="prose"><p><strong>What could this analysis have seen?</strong> Into the real quiescent light curve we injected critical slowing down with a known strength (recovery rate ∝ (t_c − t)^½, variance ∝ (t_c − t)^−½) and reran the unchanged pipeline (<code>scripts/10_injection.py</code>, #50). <em>Strength</em> is the injected standard deviation 5 d before onset, in units of the star's own flickering; <em>τ</em> is the relaxation time then. The tested τ ≈ 0.07–0.4 d span the thermal timescale of the outer disc, t_th ~ 1/(αΩ_K) for α 0.01–0.03 (Prop. §2.5, [22]). <em>Detected</em> = the 95 % interval of the scaling slope excludes 0 on the predicted side, in every seed (3 seeds per point: a coarse estimate). This is the scaling interval only, not yet the pseudo-onset null.</p>
+</div><div class="prah-cards"><div class="prah-card"><div class="k">relaxation time 0.07 d</div><div class="v cool">from 1×</div><div class="n">lambda_hat 1× · var 1×</div></div><div class="prah-card"><div class="k">relaxation time 0.15 d</div><div class="v cool">from 4×</div><div class="n">lambda_hat 4× · var 4×</div></div><div class="prah-card"><div class="k">relaxation time 0.4 d</div><div class="v warm">not visible</div><div class="n">not detected even as a pure signal</div></div><div class="prah-card"><div class="k">ideal signal reads</div><div class="v ">±0.20</div><div class="n">after detrend, windows and fit range · theory ±0.50</div></div></div><div class="prah-verdict">Measured slopes: lambda_hat -0.033, var -0.023. <b>Would have been seen by the scaling fit</b> (all 3 seeds; scaling interval only, not yet the pseudo-onset null): slowing down with τ ≈ 0.07 d (smallest tested) and strength ≥ 1× the flickering; slowing down with τ ≤ 0.15 d and strength ≥ 4× the flickering. The real data show no such slope, so slowing down of that kind and size would probably have shown up in the scaling fit; it is not seen (3 seeds per point, a coarse estimate). <b>Not testable here:</b> relaxation times τ = 0.4 d (the slow end of the outer-disc thermal range): they are most likely lost in the detrend and the indicator windows, so a flat slope says nothing about them (question #52). Even a perfect signal reads about ±0.20 here, not ±0.5: compare the dashed blue line in the log–log plot, not the dotted ±½ guide.</div><div class="block"><span data-testid="block-label">injection-recovery: what the scaling fit can detect</span><div class="prah-plot" data-fig="fig/V1504_Cyg_7.json"></div></div><details class="prah-json"><summary>scaling fit (JSON)</summary><pre>{
+  &quot;t_c&quot;: &quot;t_onset&quot;,
+  &quot;fit_range_d&quot;: [
+    0.3,
+    5.0
+  ],
+  &quot;bin_d&quot;: null,
+  &quot;n_log_bins&quot;: 10,
+  &quot;delta_grid_d&quot;: [
+    -0.2,
+    -0.1,
+    0.0,
+    0.1,
+    0.2
+  ],
+  &quot;headline_delta&quot;: 0.0,
+  &quot;ci_level&quot;: 0.95,
+  &quot;n_boot&quot;: 1000,
+  &quot;bootstrap_unit&quot;: &quot;event&quot;,
+  &quot;indicators&quot;: {
+    &quot;lambda_hat&quot;: {
+      &quot;slope&quot;: -0.032635825444978374,
+      &quot;ci_lo&quot;: -0.07289725194950399,
+      &quot;ci_hi&quot;: 0.01443635798715264,
+      &quot;se&quot;: 0.02215444940247258,
+      &quot;intercept&quot;: 4.827121848423707,
+      &quot;n_events&quot;: 58,
+      &quot;n_bins&quot;: 10,
+      &quot;guide_slope&quot;: 0.5,
+      &quot;delta_grid&quot;: [
+        {
+          &quot;delta&quot;: -0.2,
+          &quot;slope&quot;: -0.02319227729290064,
+          &quot;ci_lo&quot;: -0.054511429509184785,
+          &quot;ci_hi&quot;: 0.012457224131952332,
+          &quot;se&quot;: 0.017248223409968517,
+          &quot;n_boot_valid&quot;: 1000
+        },
+        {
+          &quot;delta&quot;: -0.1,
+          &quot;slope&quot;: -0.028283641424608128,
+          &quot;ci_lo&quot;: -0.06471302091106952,
+          &quot;ci_hi&quot;: 0.013554145427225517,
+          &quot;se&quot;: 0.019895776452185578,
+          &quot;n_boot_valid&quot;: 1000
+        },
+        {
+          &quot;delta&quot;: 0.0,
+          &quot;slope&quot;: -0.032635825444978374,
+          &quot;ci_lo&quot;: -0.07289725194950399,
+          &quot;ci_hi&quot;: 0.01443635798715264,
+          &quot;se&quot;: 0.02215444940247258,
+          &quot;n_boot_valid&quot;: 1000
+        },
+        {
+          &quot;delta&quot;: 0.1,
+          &quot;slope&quot;: -0.03658812427175583,
+          &quot;ci_lo&quot;: -0.08158776533331923,
+          &quot;ci_hi&quot;: 0.01441211870430304,
+          &quot;se&quot;: 0.02420912593169928,
+          &quot;n_boot_valid&quot;: 1000
+        },
+        {
+          &quot;delta&quot;: 0.2,
+          &quot;slope&quot;: -0.04028332809580742,
+          &quot;ci_lo&quot;: -0.08839688546723383,
+          &quot;ci_hi&quot;: 0.014786237696232812,
+          &quot;se&quot;: 0.02613551407468376,
+          &quot;n_boot_valid&quot;: 1000
+        }
+      ],
+      &quot;stack&quot;: [
+        {
+          &quot;t_c_minus_t&quot;: 0.3453136071938293,
+          &quot;value&quot;: 124.97480669399718,
+          &quot;n_events&quot;: 58
+        },
+        {
+          &quot;t_c_minus_t&quot;: 0.45750786790314724,
+          &quot;value&quot;: 126.85925298693166,
+          &quot;n_events&quot;: 58
+        },
+        {
+          &quot;t_c_minus_t&quot;: 0.6061546514029871,
+          &quot;value&quot;: 126.29788336462727,
+          &quot;n_events&quot;: 58
+        },
+        {
+          &quot;t_c_minus_t&quot;: 0.8030975797235009,
+          &quot;value&quot;: 125.65961344332584,
+          &quot;n_events&quot;: 58
+        },
+        {
+          &quot;t_c_minus_t&quot;: 1.0640283318208101,
+          &quot;value&quot;: 131.05510857026346,
+          &quot;n_events&quot;: 58
+        },
+        {
+          &quot;t_c_minus_t&quot;: 1.4097368981079075,
+          &quot;value&quot;: 129.60918302032383,
+          &quot;n_events&quot;: 58
+        },
+        {
+          &quot;t_c_minus_t&quot;: 1.8677680494522675,
+          &quot;value&quot;: 123.03201184129182,
+          &quot;n_events&quot;: 56
+        },
+        {
+          &quot;t_c_minus_t&quot;: 2.474616001919883,
+          &quot;value&quot;: 119.7614362515467,
+          &quot;n_events&quot;: 52
+        },
+        {
+          &quot;t_c_minus_t&quot;: 3.278632139977853,
+          &quot;value&quot;: 117.46328827106018,
+          &quot;n_events&quot;: 44
+        },
+        {
+          &quot;t_c_minus_t&quot;: 4.343877474709618,
+          &quot;value&quot;: 116.44637839495203,
+          &quot;n_events&quot;: 34
+        }
+      ],
+      &quot;n_boot_valid&quot;: 1000,
+      &quot;status&quot;: &quot;ok&quot;,
+      &quot;null&quot;: {
+        &quot;slope&quot;: -0.021985783957884746,
+        &quot;ci_lo&quot;: -0.04086907672976557,
+        &quot;ci_hi&quot;: -0.0025904073782412455,
+        &quot;se&quot;: 0.009453358871264238,
+        &quot;intercept&quot;: 4.831425164025997,
+        &quot;n_events&quot;: 239,
+        &quot;n_bins&quot;: 10,
+        &quot;guide_slope&quot;: 0.5,
+        &quot;stack&quot;: [
+          {
+            &quot;t_c_minus_t&quot;: 0.3453136071938293,
+            &quot;value&quot;: 129.34863681709825,
+            &quot;n_events&quot;: 239
+          },
+          {
+            &quot;t_c_minus_t&quot;: 0.45750786790314724,
+            &quot;value&quot;: 128.68823928123533,
+            &quot;n_events&quot;: 239
+          },
+          {
+            &quot;t_c_minus_t&quot;: 0.6061546514029871,
+            &quot;value&quot;: 125.9562186672787,
+            &quot;n_events&quot;: 239
+          },
+          {
+            &quot;t_c_minus_t&quot;: 0.8030975797235009,
+            &quot;value&quot;: 126.13874589361384,
+            &quot;n_events&quot;: 239
+          },
+          {
+            &quot;t_c_minus_t&quot;: 1.0640283318208101,
+            &quot;value&quot;: 123.33546317784027,
+            &quot;n_events&quot;: 239
+          },
+          {
+            &quot;t_c_minus_t&quot;: 1.4097368981079075,
+            &quot;value&quot;: 123.78037588904677,
+            &quot;n_events&quot;: 239
+          },
+          {
+            &quot;t_c_minus_t&quot;: 1.8677680494522675,
+            &quot;value&quot;: 121.95337887756276,
+            &quot;n_events&quot;: 229
+          },
+          {
+            &quot;t_c_minus_t&quot;: 2.474616001919883,
+            &quot;value&quot;: 123.70397682165887,
+            &quot;n_events&quot;: 209
+          },
+          {
+            &quot;t_c_minus_t&quot;: 3.278632139977853,
+            &quot;value&quot;: 125.3370823730688,
+            &quot;n_events&quot;: 169
+          },
+          {
+            &quot;t_c_minus_t&quot;: 4.343877474709618,
+            &quot;value&quot;: 120.36207841721013,
+            &quot;n_events&quot;: 119
+          }
+        ],
+        &quot;n_boot_valid&quot;: 1000,
+        &quot;status&quot;: &quot;ok&quot;
+      }
+    },
+    &quot;var&quot;: {
+      &quot;slope&quot;: -0.023141870445861606,
+      &quot;ci_lo&quot;: -0.07130366566257015,
+      &quot;ci_hi&quot;: 0.03724793519891664,
+      &quot;se&quot;: 0.027724167564061448,
+      &quot;intercept&quot;: -4.069878562831373,
+      &quot;n_events&quot;: 58,
+      &quot;n_bins&quot;: 10,
+      &quot;guide_slope&quot;: -0.5,
+      &quot;delta_grid&quot;: [
+        {
+          &quot;delta&quot;: -0.2,
+          &quot;slope&quot;: -0.017327144473029528,
+          &quot;ci_lo&quot;: -0.053844203413233926,
+          &quot;ci_hi&quot;: 0.030011974040940238,
+          &quot;se&quot;: 0.02143830225695113,
+          &quot;n_boot_valid&quot;: 1000
+        },
+        {
+          &quot;delta&quot;: -0.1,
+          &quot;slope&quot;: -0.020471920857851787,
+          &quot;ci_lo&quot;: -0.06293194770163978,
+          &quot;ci_hi&quot;: 0.033362871932863365,
+          &quot;se&quot;: 0.024838076265199883,
+          &quot;n_boot_valid&quot;: 1000
+        },
+        {
+          &quot;delta&quot;: 0.0,
+          &quot;slope&quot;: -0.023141870445861606,
+          &quot;ci_lo&quot;: -0.07130366566257015,
+          &quot;ci_hi&quot;: 0.03724793519891664,
+          &quot;se&quot;: 0.027724167564061448,
+          &quot;n_boot_valid&quot;: 1000
+        },
+        {
+          &quot;delta&quot;: 0.1,
+          &quot;slope&quot;: -0.025570304855547725,
+          &quot;ci_lo&quot;: -0.07832350538940984,
+          &quot;ci_hi&quot;: 0.04055623515188009,
+          &quot;se&quot;: 0.030344887149948683,
+          &quot;n_boot_valid&quot;: 1000
+        },
+        {
+          &quot;delta&quot;: 0.2,
+          &quot;slope&quot;: -0.027850676162986525,
+          &quot;ci_lo&quot;: -0.0848400786633832,
+          &quot;ci_hi&quot;: 0.04302374904995087,
+          &quot;se&quot;: 0.03280073048109483,
+          &quot;n_boot_valid&quot;: 1000
+        }
+      ],
+      &quot;stack&quot;: [
+        {
+          &quot;t_c_minus_t&quot;: 0.3453136071938293,
+          &quot;value&quot;: 0.01724747647577218,
+          &quot;n_events&quot;: 58
+        },
+        {
+          &quot;t_c_minus_t&quot;: 0.45750786790314724,
+          &quot;value&quot;: 0.017671836160336123,
+          &quot;n_events&quot;: 58
+        },
+        {
+          &quot;t_c_minus_t&quot;: 0.6061546514029871,
+          &quot;value&quot;: 0.01709605379151117,
+          &quot;n_events&quot;: 58
+        },
+        {
+          &quot;t_c_minus_t&quot;: 0.8030975797235009,
+          &quot;value&quot;: 0.017587855412042823,
+          &quot;n_events&quot;: 58
+        },
+        {
+          &quot;t_c_minus_t&quot;: 1.0640283318208101,
+          &quot;value&quot;: 0.016329662987354856,
+          &quot;n_events&quot;: 58
+        },
+        {
+          &quot;t_c_minus_t&quot;: 1.4097368981079075,
+          &quot;value&quot;: 0.016650657612070206,
+          &quot;n_events&quot;: 58
+        },
+        {
+          &quot;t_c_minus_t&quot;: 1.8677680494522675,
+          &quot;value&quot;: 0.017892634433219617,
+          &quot;n_events&quot;: 56
+        },
+        {
+          &quot;t_c_minus_t&quot;: 2.474616001919883,
+          &quot;value&quot;: 0.016913359138552797,
+          &quot;n_events&quot;: 52
+        },
+        {
+          &quot;t_c_minus_t&quot;: 3.278632139977853,
+          &quot;value&quot;: 0.01688493099126622,
+          &quot;n_events&quot;: 44
+        },
+        {
+          &quot;t_c_minus_t&quot;: 4.343877474709618,
+          &quot;value&quot;: 0.015828454563888136,
+          &quot;n_events&quot;: 34
+        }
+      ],
+      &quot;n_boot_valid&quot;: 1000,
+      &quot;status&quot;: &quot;ok&quot;,
+      &quot;null&quot;: {
+        &quot;slope&quot;: 0.05929640720289202,
+        &quot;ci_lo&quot;: 0.017929952076895028,
+        &quot;ci_hi&quot;: 0.09389673217552448,
+        &quot;se&quot;: 0.019084583376301815,
+        &quot;intercept&quot;: -4.164339898557152,
+        &quot;n_events&quot;: 239,
+        &quot;n_bins&quot;: 10,
+        &quot;guide_slope&quot;: -0.5,
+        &quot;stack&quot;: [
+          {
+            &quot;t_c_minus_t&quot;: 0.3453136071938293,
+            &quot;value&quot;: 0.014587558469513245,
+            &quot;n_events&quot;: 239
+          },
+          {
+            &quot;t_c_minus_t&quot;: 0.45750786790314724,
+            &quot;value&quot;: 0.014599455674377673,
+            &quot;n_events&quot;: 239
+          },
+          {
+            &quot;t_c_minus_t&quot;: 0.6061546514029871,
+            &quot;value&quot;: 0.015237222130261678,
+            &quot;n_events&quot;: 239
+          },
+          {
+            &quot;t_c_minus_t&quot;: 0.8030975797235009,
+            &quot;value&quot;: 0.015172768359826271,
+            &quot;n_events&quot;: 239
+          },
+          {
+            &quot;t_c_minus_t&quot;: 1.0640283318208101,
+            &quot;value&quot;: 0.01573270017510825,
+            &quot;n_events&quot;: 239
+          },
+          {
+            &quot;t_c_minus_t&quot;: 1.4097368981079075,
+            &quot;value&quot;: 0.016250811103803574,
+            &quot;n_events&quot;: 239
+          },
+          {
+            &quot;t_c_minus_t&quot;: 1.8677680494522675,
+            &quot;value&quot;: 0.01635235982267802,
+            &quot;n_events&quot;: 229
+          },
+          {
+            &quot;t_c_minus_t&quot;: 2.474616001919883,
+            &quot;value&quot;: 0.016059940505528773,
+            &quot;n_events&quot;: 209
+          },
+          {
+            &quot;t_c_minus_t&quot;: 3.278632139977853,
+            &quot;value&quot;: 0.016423209107500437,
+            &quot;n_events&quot;: 169
+          },
+          {
+            &quot;t_c_minus_t&quot;: 4.343877474709618,
+            &quot;value&quot;: 0.01705920978373859,
+            &quot;n_events&quot;: 119
+          }
+        ],
+        &quot;n_boot_valid&quot;: 1000,
+        &quot;status&quot;: &quot;ok&quot;
+      }
+    }
+  }
+}</pre></details></section><section role="tabpanel" id="prah-potential-well" aria-labelledby="tab-potential-well" hidden><div class="prose"><p>Pooled Kramers–Moyal potential U(x) by time to onset, with real onsets and pseudo-onsets side by side. <em>Deferred:</em> the animation through one quiescence, built from the per-segment tables <code>km/{star}_{seg_id}_{hash}</code>.</p>
+</div><div class="block"><span data-testid="block-label">Kramers–Moyal potential</span><div class="prah-plot" data-fig="fig/V1504_Cyg_8.json"></div></div></section><section role="tabpanel" id="prah-toy-model-lab" aria-labelledby="tab-toy-model-lab" hidden>
+<div id="prah-toy" data-dir="toy">
+<div class="prose"><p><strong>Synthetic data.</strong> The stochastic S-curve model of the proposal (§3.5, Eq. 13–14): ε dx = (x − x³ + y) dt + √ε σ dW, dy = (c − x) dt, observed as ln F with F = e^{2x} + dilution + white noise. The cool branch ends in a fold at y_c = 0.385. Low noise: the disk reaches the fold and variance and autocorrelation rise before each onset (critical slowing down). High noise: it escapes earlier, onsets get irregular and the warning fades (noise-induced tipping, Prop. §3.3, Ashwin et al. 2012 [1]). The proposal's own runs: σ = 0.02 → y at onset 0.382, CV 0.02, τ(AC1) 0.80; σ = 0.25 → 0.266, 0.18, 0.46. (The lab detrends with a centred moving mean, so it is retrospective; the pipeline's causal mode is not.)</p>
+<p><strong>Model.</strong> <em>Listing 5</em>: dy = (c − x) dt, whose sweep almost stalls at the fold, so λ falls roughly ∝ (t_c − t)^1. <em>Constant sweep</em>: dy = r dt on the cool branch (a disk fed at a constant rate), the premise of the ±½ law of Prop. Eq. 9. Even so, over the pipeline's 0.3–5 d window it predicts λ ≈ +0.6…0.8, not ½ (docs/theory_contract.md §6).</p>
+<p><em>Static copy:</em> the simulations below were run once for the parameter sets listed; the live app has free sliders.</p>
+</div>
+<label>parameter set (ε 0.01, c −0.52, dilution 0.3, seed 1):
+<select class="prah-preset"><option value="0">Listing 5 · σ 0.02</option><option value="1">Listing 5 · σ 0.10</option><option value="2">Listing 5 · σ 0.25</option><option value="3">constant sweep · r 0.3 · σ 0.02</option><option value="4">constant sweep · r 0.3 · σ 0.10</option></select></label>
+<div class="prose prah-toy-table"></div>
+<div class="prah-row"><div class="block"><span data-testid="block-label">trajectory on the S-curve</span><div class="prah-plot" data-toy></div></div><div class="block"><span data-testid="block-label">indicators stacked on onset</span><div class="prah-plot" data-toy></div></div></div>
+<div class="block"><span data-testid="block-label">ln F</span><div class="prah-plot" data-toy></div></div>
+</div></section><section role="tabpanel" id="prah-two-universes" aria-labelledby="tab-two-universes" hidden>
+<div class="prah-hero">
+<h2>Same code, <em>two universes</em></h2>
+<p>A dwarf-nova disk and the glacial North Atlantic share one structure: a slow drift toward the end
+of a stable branch, a positive feedback, and an abrupt jump (Prop. §4.2–4.3). Dansgaard–Oeschger
+events, the abrupt Greenland warmings of the last glacial, recur like outbursts [14]. Here the
+identical pipeline (detrending, rolling variance and λ̂, matched pseudo-onset null, AR(1) + IAAFT
+surrogates) runs on the star's quiescent intervals and on the stadials before each D–O warming.</p>
+</div><div class="block"><span data-testid="block-label">the two records</span><div class="prah-plot" data-fig="fig/V1504_Cyg_9.json"></div></div><div class="prah-row"><div class="block"><span data-testid="block-label">one quiescence of the star</span><div class="prah-plot" data-fig="fig/V1504_Cyg_10.json"></div></div><div class="block"><span data-testid="block-label">one stadial of the ice core</span><div class="prah-plot" data-fig="fig/V1504_Cyg_11.json"></div></div></div><div class="prah-verdict"><b>Chosen to show the idea, not typical.</b> Each column shows the one event whose variance and λ̂ both trend most clearly the way a tipping point predicts (a fixed rule: the largest weaker of the two direction-signed Kendall τ). Grey band: the stretch the indicators are computed on (after the decline, before the guard band); dashed line: the onset.<br><b>V1504 Cyg</b>: Kendall τ variance +0.57, λ̂ -0.76, the clearest of 58 events. 14 of 58 trend the predicted way in both, as do 28% of pseudo-onsets; the matched pseudo-onset test finds no warning beyond the null (n = 57, smallest p 0.48).<br><b>NGRIP δ¹⁸O · D–O onsets</b>: Kendall τ variance +0.36, λ̂ -0.38, the clearest of 8 events. 4 of 8 trend the predicted way in both, as do 65% of pseudo-onsets; the matched pseudo-onset test finds no warning beyond the null (n = 7–11, smallest p 0.52).</div><div class="block"><span data-testid="block-label">same indicators, stacked on onset</span><div class="prah-plot" data-fig="fig/V1504_Cyg_12.json"></div></div>
+<div class="prah-refs">
+<b>Climate data.</b> NGRIP δ¹⁸O, 20-yr means on the GICC05 time scale, 10–60 ka b2k [42][43];
+D–O onsets = starts of Greenland Interstadials GI-1 … GI-17 from Rasmussen et al. 2014, Table 2
+[40]. Each stadial (from its start to the next GI onset) is a "quiescent segment". Time knobs are
+in years (configs/analysis.yaml <code>climate</code>); every other setting is the stars' own.<br>
+<b>Reading the panels.</b> Lines are medians over events of each indicator relative to the start of
+its segment (log ratio); bands are event-bootstrap 95 % intervals. Blue-grey = the same analysis ending at
+matched random pseudo-onsets. Only time bins with enough events are shown.<br>
+<b>Caveats.</b> The ice core gives about a dozen stadials long enough to analyse, at 20-yr
+resolution (about 15 samples per window); the disk gives dozens of quiescent intervals at
+1-min cadence (Prop. §4.5). Ditlevsen &amp; Johnsen found no rising variance or autocorrelation
+before D–O events [15]; Boers found warnings only in the high-frequency band of 5-yr data [41],
+which a 20-yr record cannot resolve. White photon noise flattens the star's variance trend
+(docs/ANALYSIS_PLAN.md §2, #60); its λ̂ = −ln(AC2/AC1)/Δt cancels that noise factor (Prop. Eq. 12),
+and on V1504 Cyg the factor itself is close to 1 (dev run, #77).
+</div></section></div>
+</main><script>
+const cfg = {responsive: true, displaylogo: false};
+const loaded = new WeakSet();
+async function draw(el, fig) {
+  if (!fig) fig = await (await fetch(el.dataset.fig)).json();
+  await Plotly.react(el, fig.data, fig.layout, cfg);
+}
+function drawPanel(panel) {
+  panel.querySelectorAll(".prah-plot[data-fig]").forEach(el => {
+    if (loaded.has(el)) { Plotly.Plots.resize(el); return; }
+    loaded.add(el); draw(el);
+  });
+  panel.querySelectorAll(".prah-plot.js-plotly-plot:not([data-fig])").forEach(el => Plotly.Plots.resize(el));
+}
+const tabs = [...document.querySelectorAll(".prah-tabbar [role=tab]")];
+function show(tab) {
+  tabs.forEach(t => {
+    const on = t === tab;
+    t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+  });
+  history.replaceState(null, "", "#" + tab.dataset.slug);
+  drawPanel(document.getElementById(tab.getAttribute("aria-controls")));
+  flushers.forEach(f => f());
+}
+const flushers = [];
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => show(t));
+  t.addEventListener("keydown", e => {
+    const k = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+    if (k) { const n = tabs[(i + k + tabs.length) % tabs.length]; n.focus(); show(n); }
+  });
+});
+show(tabs.find(t => "#" + t.dataset.slug === location.hash) || tabs[0]);
+
+// Explorer: snap *now* to the nearest precomputed snapshot.
+const ex = document.getElementById("prah-explorer-view");
+if (ex) {
+  const snaps = JSON.parse(ex.dataset.snaps), dir = ex.dataset.dir;
+  const slider = ex.querySelector("input[type=range]");
+  const plotEls = [...ex.querySelectorAll(".prah-plot[data-explorer]")];
+  let cur = -1;
+  const paint = () => slider.style.setProperty("--range_progress",
+    (100 * (slider.value - slider.min) / (slider.max - slider.min)) + "%");
+  async function go(i) {
+    i = Math.max(0, Math.min(snaps.length - 1, i));
+    cur = i; slider.value = snaps[i]; paint();
+    const s = await (await fetch(`${dir}/${i}.json`)).json();
+    if (cur !== i) return;
+    ex.querySelector(".prah-caption").innerHTML = s.caption;
+    ex.querySelector(".prah-phase-readout").innerHTML = s.phase;
+    if (ex.closest("[role=tabpanel]").hidden) { pending = s; return; }
+    plotEls.forEach((el, k) => draw(el, s.figs[k]));
+  }
+  let pending = null;
+  flushers.push(() => {
+    if (pending && !ex.closest("[role=tabpanel]").hidden) {
+      const s = pending; pending = null; plotEls.forEach((el, k) => draw(el, s.figs[k]));
+    }
+  });
+  const nearest = v => snaps.reduce((b, s, i) => Math.abs(s - v) < Math.abs(snaps[b] - v) ? i : b, 0);
+  slider.addEventListener("input", paint);
+  slider.addEventListener("change", () => go(nearest(+slider.value)));
+  ex.querySelector("[data-move=prev]").addEventListener("click", () => go(cur - 1));
+  ex.querySelector("[data-move=next]").addEventListener("click", () => go(cur + 1));
+  go(+ex.dataset.start);
+}
+
+// Toy-model lab: switch between precomputed parameter sets.
+const toy = document.getElementById("prah-toy");
+if (toy) {
+  const sel = toy.querySelector("select"), els = [...toy.querySelectorAll(".prah-plot[data-toy]")];
+  let pending = null;
+  async function pick(i) {
+    const s = await (await fetch(`${toy.dataset.dir}/${i}.json`)).json();
+    if (+sel.value !== i) return;
+    toy.querySelector(".prah-toy-table").innerHTML = s.table;
+    if (toy.closest("[role=tabpanel]").hidden) { pending = s; return; }
+    els.forEach((el, k) => draw(el, s.figs[k]));
+  }
+  flushers.push(() => {
+    if (pending && !toy.closest("[role=tabpanel]").hidden) {
+      const s = pending; pending = null; els.forEach((el, k) => draw(el, s.figs[k]));
+    }
+  });
+  sel.addEventListener("change", () => pick(+sel.value));
+  pick(0);
+}
+
+// Overview animation (the app's HERO_JS, run on the hero element).
+const heroEl = document.querySelector(".prah-home");
+if (heroEl) { (function (element) { 
+const video = element.querySelector("video");
+const button = element.querySelector(".prah-motion");
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+let wantsMotion = !motion.matches;
+let inView = false;
+
+const syncPlayback = () => {
+    if (wantsMotion && inView) {
+        video.play().catch(() => { button.textContent = "Play animation"; });
+    } else {
+        video.pause();
+    }
+};
+video.addEventListener("play", () => { button.textContent = "Pause animation"; });
+video.addEventListener("pause", () => { button.textContent = "Play animation"; });
+video.addEventListener("error", () => { button.hidden = true; });
+button.addEventListener("click", () => {
+    wantsMotion = video.paused;
+    syncPlayback();
+});
+motion.addEventListener("change", () => {
+    wantsMotion = !motion.matches;
+    syncPlayback();
+});
+new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    syncPlayback();
+}).observe(video);
+button.hidden = false;
+ })(heroEl); }
+</script></body></html>
